@@ -67,6 +67,13 @@ export const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export const ACTIVE_BOOKING: BookingLifecycleStatus[] = ['tentative_hold', 'confirmed'];
 
+/** "09:00–17:00" → "09–17" for dense grids. */
+export function compactHours(label?: string) {
+  if (!label) return '';
+  if (label === 'All day') return 'All day';
+  return label.replace(/(\d\d):00/g, '$1').replace(/, /g, ' · ');
+}
+
 /** "Every Monday", "Weekdays", "Mon, Wed, Thu" */
 export function weekdaysLabel(days: number[]) {
   const set = [...days].sort((a, b) => a - b);
@@ -449,10 +456,10 @@ export function availabilityOutlook(db: DB, faculty: Faculty, from: ISODate = DE
   if (!declared) {
     label = 'Not declared';
     tone = 'neutral';
-  } else if (freeDays >= 10) {
+  } else if (freeDays >= Math.max(1, Math.round(days / 3))) {
     label = 'Available';
     tone = 'success';
-  } else if (freeDays + tentativeDays >= 3) {
+  } else if (freeDays + tentativeDays >= Math.max(1, Math.round(days / 10))) {
     label = 'Limited';
     tone = 'warning';
   }

@@ -1,16 +1,20 @@
-import { Redirect } from 'expo-router';
+import { Redirect, Slot } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 
 import { inboxUnread, groupTasks } from '@/data/selectors';
 import { homeRouteFor, useSession } from '@/data/session';
 import { useDB } from '@/data/store';
+import { useLayoutMode } from '@/desktop/layout';
 import { AppTabBar, type TabConfig } from '@/navigation/TabBar';
 
 export default function StaffTabsLayout() {
   const { mode, signedIn, userId } = useSession();
   const db = useDB();
+  const { desktop } = useLayoutMode();
   if (!signedIn) return <Redirect href="/welcome" />;
   if (mode !== 'staff') return <Redirect href={homeRouteFor(mode)} />;
+  // Desktop web: the shell provides navigation, so render the page directly.
+  if (desktop) return <Slot />;
   const mine = groupTasks(db.tasks.filter((t) => t.ownerId === userId));
   const tabs: TabConfig[] = [
     { name: 'home', label: 'Home', icon: 'house' },

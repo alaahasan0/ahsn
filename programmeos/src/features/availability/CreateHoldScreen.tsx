@@ -20,13 +20,12 @@ const ROLES: FacultyBooking['role'][] = ['Lead Faculty', 'Faculty', 'Guest Speak
  * conflicts. Warnings need an explicit decision and a reason; a clash with a confirmed booking
  * blocks the hold. Nothing is ever silently overwritten.
  */
-export default function CreateHoldScreen() {
+/** Form state, live conflict checks and save — shared by the mobile and desktop screens. */
+export function useHoldForm() {
   const params = useLocalSearchParams<{ faculty?: string; programme?: string; date?: string }>();
   const db = useDB();
   const actions = useActions();
   const toast = useToast();
-  const { colors } = useTheme();
-  const perms = useBookingPermissions();
   const [facultyId, setFacultyId] = useState<ID | undefined>(params.faculty);
   const programmes = db.programmes.filter((p) => !p.archived && !p.cancelled && p.endDate >= DEMO_TODAY).sort((a, b) => a.startDate.localeCompare(b.startDate));
   const initialProgramme = params.programme ?? (params.date ? programmes.find((p) => p.startDate <= params.date! && p.endDate >= params.date!)?.id : undefined) ?? programmes.find((p) => p.status.commercial === 'Proposal')?.id;
@@ -70,14 +69,6 @@ export default function CreateHoldScreen() {
   const timeOk = mode === 'sessions' || end > start;
   const canSave = !!f && !!p && slots.length > 0 && timeOk && !blocking.length && allAccepted && (!warnings.length || reason.trim().length >= 4);
 
-  if (!perms.manage) {
-    return (
-      <Screen title="Tentative hold" back="close">
-        <RestrictedState module="Faculty bookings" />
-      </Screen>
-    );
-  }
-
   const save = () => {
     if (!f || !p) return;
     const kinds = [...new Set(warnings.map((c) => c.kind))] as ConflictKind[];
@@ -86,6 +77,23 @@ export default function CreateHoldScreen() {
     toast.show({ message: 'Tentative hold created', detail: `${facultyName(f)} · ${p.shortName} · ${f.name.split(' ')[0]} has been notified`, icon: 'hourglass', tone: 'success' });
     router.replace(`/faculty-booking/${id}`);
   };
+
+  return { db, params, facultyId, setFacultyId, programmes, programmeId, setProgrammeId, role, setRole, mode, setMode, p, f, programmeDays, days, setDays, start, setStart, end, setEnd, delivery, setDelivery, sessionIds, setSessionIds, expires, setExpires, notes, setNotes, accepted, setAccepted, reason, setReason, sessions, slots, conflicts, blocking, warnings, infos, timeOk, canSave, save };
+}
+
+export default function CreateHoldScreen() {
+  const form = useHoldForm();
+  const { db, facultyId, setFacultyId, programmes, programmeId, setProgrammeId, role, setRole, mode, setMode, p, f, programmeDays, days, setDays, start, setStart, end, setEnd, delivery, setDelivery, sessionIds, setSessionIds, expires, setExpires, notes, setNotes, accepted, setAccepted, reason, setReason, sessions, slots, conflicts, blocking, warnings, infos, timeOk, canSave, save } = form;
+  const { colors } = useTheme();
+  const perms = useBookingPermissions();
+
+  if (!perms.manage) {
+    return (
+      <Screen title="Tentative hold" back="close">
+        <RestrictedState module="Faculty bookings" />
+      </Screen>
+    );
+  }
 
   return (
     <Screen title="Tentative hold" subtitle="Reserve a faculty member while the client decides. Not a confirmed booking." back="close" footer={<Button title="Create tentative hold" icon="hourglass" disabled={!canSave} onPress={save} style={{ flex: 1 }} />}>

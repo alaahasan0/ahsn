@@ -1,14 +1,18 @@
-import { Redirect } from 'expo-router';
+import { Redirect, Slot } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 
 import { homeRouteFor, useSession } from '@/data/session';
+import { useLayoutMode } from '@/desktop/layout';
 import { AppTabBar, type TabConfig } from '@/navigation/TabBar';
 
 /** Learner Mode — welcoming, effortless access to the participant's programme. */
 export default function LearnerTabsLayout() {
   const { mode, signedIn } = useSession();
+  const { desktop } = useLayoutMode();
   if (!signedIn) return <Redirect href="/welcome" />;
   if (mode !== 'learner') return <Redirect href={homeRouteFor(mode)} />;
+  // Desktop web: the shell provides navigation, so render the page directly.
+  if (desktop) return <Slot />;
   const tabs: TabConfig[] = [
     { name: 'index', label: 'Home', icon: 'house' },
     { name: 'programme', label: 'My Programme', icon: 'graduation-cap' },

@@ -140,6 +140,8 @@ const addDaysISO = (d: string, n: number) => {
   const t = new Date(Date.UTC(y, m - 1, dd + n));
   return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`;
 };
+const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const niceDate = (d: string) => `${Number(d.slice(8, 10))} ${MONTH[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
 const isWeekend = (d: string) => {
   const [y, m, dd] = d.split('-').map(Number);
   const w = new Date(Date.UTC(y, m - 1, dd)).getUTCDay();
@@ -202,7 +204,7 @@ export function buildBookings(assignments: FacultyAssignment[], sessions: Sessio
     extraAssignments.push({ id: assignmentId, facultyId: b.facultyId, programmeId: b.programmeId, sessionIds: [], role: b.role, status: 'Proposed', days, fee: days * dailyFee(b.facultyId), requestedOn: b.createdAt.slice(0, 10) });
     b.assignmentId = assignmentId;
     bookings.push(b);
-    history.push({ id: `bh-${b.id}-1`, bookingId: b.id, at: b.createdAt, actorId: b.createdBy, action: 'created', toStatus: 'tentative_hold', detail: `Tentative hold created while the client decides${b.holdExpiresOn ? ` · expires ${b.holdExpiresOn}` : ''}` });
+    history.push({ id: `bh-${b.id}-1`, bookingId: b.id, at: b.createdAt, actorId: b.createdBy, action: 'created', toStatus: 'tentative_hold', detail: `Tentative hold created while the client decides${b.holdExpiresOn ? ` · expires ${niceDate(b.holdExpiresOn)}` : ''}` });
   }
   // A hold that has already been extended once, to show the audit trail.
   history.push({ id: 'bh-bk-cfo-1-2', bookingId: 'bk-cfo-1', at: '2027-03-27T14:10', actorId: 's-yusuf', action: 'extended', detail: 'Hold extended from 16 April to 14 May — Atlas asked for more time' });

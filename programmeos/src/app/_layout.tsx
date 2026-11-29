@@ -4,7 +4,7 @@ import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Slot, Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, type ReactNode } from 'react';
@@ -14,7 +14,10 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { DialogProvider } from '@/components/sheets/Dialog';
 import { ToastProvider } from '@/components/sheets/Toast';
-import { SessionProvider, useSession } from '@/data/session';
+import { homeRouteFor, SessionProvider, useSession } from '@/data/session';
+import { DesktopShell } from '@/desktop/DesktopShell';
+import { useLayoutMode } from '@/desktop/layout';
+import { routeExperience } from '@/navigation/access';
 import { DataProvider } from '@/data/store';
 import { AppThemeProvider, useTheme } from '@/theme';
 
@@ -42,16 +45,48 @@ const MODAL_ROUTES = [
   'lm/submit',
 ];
 
+/**
+ * Keeps each session inside its own experience: a faculty or learner session can never open
+ * staff pages by URL (and vice versa). Same rule on web and mobile.
+ */
+function RouteGuard() {
+  const { hydrated, signedIn, mode } = useSession();
+  const pathname = usePathname();
+  useEffect(() => {
+    if (!hydrated || !signedIn) return;
+    const exp = routeExperience(pathname);
+    if (exp !== 'shared' && exp !== mode) router.replace(homeRouteFor(mode));
+  }, [hydrated, signedIn, mode, pathname]);
+  return null;
+}
+
 function NavigationShell() {
   const theme = useTheme();
-  const { hydrated } = useSession();
+  const { hydrated, signedIn } = useSession();
+  const { desktop } = useLayoutMode();
+  const pathname = usePathname();
   useEffect(() => {
     if (hydrated) SplashScreen.hideAsync().catch(() => {});
   }, [hydrated]);
   const navTheme = theme.isDark ? DarkTheme : DefaultTheme;
+  const navValue = { ...navTheme, colors: { ...navTheme.colors, background: theme.colors.background, card: theme.colors.surface, text: theme.colors.text, border: theme.colors.border, primary: theme.colors.accent } };
+
+  // Desktop web app: persistent shell around the routed page (no stack animations).
+  if (desktop) {
+    const bare = !signedIn || pathname === '/' || pathname.startsWith('/welcome');
+    return (
+      <ThemeProvider value={navValue}>
+        <StatusBar style={theme.isDark ? 'light' : 'dark'} />
+        <RouteGuard />
+        {bare ? <Slot /> : <DesktopShell><Slot /></DesktopShell>}
+      </ThemeProvider>
+    );
+  }
+
   return (
-    <ThemeProvider value={{ ...navTheme, colors: { ...navTheme.colors, background: theme.colors.background, card: theme.colors.surface, text: theme.colors.text, border: theme.colors.border, primary: theme.colors.accent } }}>
+    <ThemeProvider value={navValue}>
       <StatusBar style={theme.isDark ? 'light' : 'dark'} />
+      <RouteGuard />
       <Stack
         screenOptions={{
           headerShown: false,

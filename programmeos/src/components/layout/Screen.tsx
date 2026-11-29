@@ -2,7 +2,7 @@ import { BlurView } from 'expo-blur';
 import { router, useNavigation } from 'expo-router';
 import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import { useContext, useState, type ReactNode } from 'react';
-import { Platform, RefreshControl, StyleSheet, View, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, RefreshControl, ScrollView, StyleSheet, View, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, Extrapolation } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,6 +11,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { Touchable } from '@/components/ui/Touchable';
 import { useToast } from '@/components/sheets/Toast';
+import { useDesktopChrome } from '@/desktop/layout';
 import { makeStyles, useStyles, useTheme } from '@/theme';
 
 const NAV_HEIGHT = 44;
@@ -42,11 +43,81 @@ export type ScreenProps = {
 };
 
 /**
- * Standard screen frame: safe areas, translucent nav bar with a title that fades in as the
- * large title scrolls away, optional pull-to-refresh, and automatic bottom padding for the
- * tab bar. Every screen in the app is built on this so headers behave identically.
+ * Standard screen frame. On phones: safe areas, translucent nav bar with a title that fades in
+ * as the large title scrolls away, optional pull-to-refresh, and automatic bottom padding for
+ * the tab bar. Inside the desktop web shell the same screen renders as a desktop page: header
+ * with actions, a centred readable column and a docked action bar.
  */
-export function Screen({
+export function Screen(props: ScreenProps) {
+  const { inShell } = useDesktopChrome();
+  return inShell ? <DesktopScreen {...props} /> : <MobileScreen {...props} />;
+}
+
+function DesktopScreen({ title, eyebrow, subtitle, back, onBack, headerRight, headerBelow, sticky, children, scroll = true, padded = true, footer, contentStyle, background = 'canvas' }: ScreenProps) {
+  const { colors } = useTheme();
+  const { compactHeader } = useDesktopChrome();
+  const goBack = () => {
+    if (onBack) return onBack();
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  };
+  const showBack = back === 'close' || back === true || (back === undefined && !compactHeader);
+  const bg = background === 'surface' ? colors.surface : colors.background;
+  const header = (
+    <View style={{ paddingHorizontal: 28, paddingTop: compactHeader ? 14 : 18, paddingBottom: 6, gap: 10, maxWidth: 1040, width: '100%', alignSelf: 'center' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+        {showBack ? (
+          <Touchable onPress={goBack} accessibilityLabel={back === 'close' ? 'Close' : 'Back'} style={{ width: 32, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, marginTop: eyebrow ? 12 : 2 }} hitSlop={6}>
+            <Icon name={back === 'close' ? 'x' : 'arrow-left'} size={16} tone="secondary" strokeWidth={2.2} />
+          </Touchable>
+        ) : null}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          {eyebrow ? (
+            <Text variant="overline" tone="tertiary" numberOfLines={1} style={{ marginBottom: 2 }}>
+              {eyebrow}
+            </Text>
+          ) : null}
+          <Text variant={compactHeader ? 'title2' : 'title1'} accessibilityRole="header" numberOfLines={2}>
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text variant="callout" tone="secondary" style={{ marginTop: 3 }}>
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+        {headerRight ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>{headerRight}</View> : null}
+      </View>
+      {headerBelow ? <View style={{ gap: 12 }}>{headerBelow}</View> : null}
+      {sticky ? <View>{sticky}</View> : null}
+    </View>
+  );
+  const body = <View style={[{ maxWidth: 1040, width: '100%', alignSelf: 'center' }, padded && { paddingHorizontal: 28 }, { paddingTop: 8, paddingBottom: 40 }, contentStyle]}>{children}</View>;
+  return (
+    <View style={{ flex: 1, backgroundColor: bg }}>
+      {scroll ? (
+        <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled">
+          {header}
+          {body}
+        </ScrollView>
+      ) : (
+        <View style={{ flex: 1 }}>
+          {header}
+          <View style={[{ flex: 1, maxWidth: 1040, width: '100%', alignSelf: 'center' }, padded && { paddingHorizontal: 28 }, contentStyle]}>{children}</View>
+        </View>
+      )}
+      {footer ? (
+        <View style={{ borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface }}>
+          <View style={{ flexDirection: 'row', paddingHorizontal: 28, paddingVertical: 12, maxWidth: 1040, width: '100%', alignSelf: 'center', justifyContent: 'flex-end' }}>
+            <View style={{ flexDirection: 'row', gap: 10, width: 520, maxWidth: '100%' }}>{footer}</View>
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function MobileScreen({
   title,
   eyebrow,
   subtitle,

@@ -7,6 +7,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { Touchable } from '@/components/ui/Touchable';
 import { useSession } from '@/data/session';
+import { useDesktopChrome } from '@/desktop/layout';
 import { makeStyles, useStyles, useTheme } from '@/theme';
 
 export type SheetProps = {
@@ -31,7 +32,70 @@ export type SheetProps = {
  * or header, keyboard-aware, safe-area aware. Built on RN Modal so it stacks above
  * navigation on iOS, Android and web.
  */
-export function Sheet({ visible, onClose, title, subtitle, children, footer, size = 'auto', scroll = true, headerLeft, headerRight, hideClose, padded = true }: SheetProps) {
+export function Sheet(props: SheetProps) {
+  const { inShell } = useDesktopChrome();
+  return inShell ? <DesktopSheet {...props} /> : <MobileSheet {...props} />;
+}
+
+/**
+ * On the desktop web app, sheets present as centred dialogs (Esc or backdrop to close) instead
+ * of bottom sheets — same content, desktop interaction.
+ */
+function DesktopSheet({ visible, onClose, title, subtitle, children, footer, size = 'auto', scroll = true, headerRight, hideClose, padded = true }: SheetProps) {
+  const s = useStyles(styles);
+  const { colors } = useTheme();
+  const { height: winH } = useWindowDimensions();
+  useEffect(() => {
+    if (!visible || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const h = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [visible, onClose]);
+  if (!visible) return null;
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 }]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close dialog" />
+        <View style={[s.dialog, { maxHeight: winH * 0.88, height: size === 'large' ? winH * 0.82 : undefined }]} accessibilityViewIsModal>
+          {title || !hideClose ? (
+            <View style={s.dialogHeader}>
+              <View style={{ flex: 1 }}>
+                {title ? (
+                  <Text variant="title3" numberOfLines={2} accessibilityRole="header">
+                    {title}
+                  </Text>
+                ) : null}
+                {subtitle ? (
+                  <Text variant="footnote" tone="secondary" numberOfLines={2} style={{ marginTop: 2 }}>
+                    {subtitle}
+                  </Text>
+                ) : null}
+              </View>
+              {headerRight ??
+                (!hideClose ? (
+                  <Touchable onPress={onClose} accessibilityLabel="Close" style={s.close} hitSlop={10}>
+                    <Icon name="x" size={16} tone="secondary" strokeWidth={2.4} />
+                  </Touchable>
+                ) : null)}
+            </View>
+          ) : null}
+          {scroll ? (
+            <ScrollView style={{ flexShrink: 1, flexGrow: size === 'large' ? 1 : 0 }} contentContainerStyle={[padded && s.padded, { paddingVertical: 16 }]} keyboardShouldPersistTaps="handled">
+              {children}
+            </ScrollView>
+          ) : (
+            <View style={[padded && s.padded, { paddingVertical: 16, flexShrink: 1 }]}>{children}</View>
+          )}
+          {footer ? <View style={[s.footer, { paddingBottom: 14, justifyContent: 'flex-end' }]}>{footer}</View> : null}
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+function MobileSheet({ visible, onClose, title, subtitle, children, footer, size = 'auto', scroll = true, headerLeft, headerRight, hideClose, padded = true }: SheetProps) {
   const s = useStyles(styles);
   const { colors } = useTheme();
   const { reduceMotion } = useSession();
@@ -161,6 +225,8 @@ export function Sheet({ visible, onClose, title, subtitle, children, footer, siz
 }
 
 const styles = makeStyles((t) => ({
+  dialog: { width: 560, maxWidth: '100%', backgroundColor: t.colors.surfaceRaised, borderRadius: 14, borderWidth: 1, borderColor: t.colors.border, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 30, shadowOffset: { width: 0, height: 12 } },
+  dialogHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: t.spacing.xl, paddingTop: 16, paddingBottom: 12, borderBottomWidth: t.hairline, borderBottomColor: t.colors.border },
   anchor: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
   sheet: {
     width: '100%',
