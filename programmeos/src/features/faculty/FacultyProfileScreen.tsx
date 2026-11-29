@@ -29,6 +29,7 @@ import {
 import type { FacultyAssignment } from '@/data/models';
 import { facultyName, getFaculty, getProgramme, scheduleConflicts } from '@/data/selectors';
 import { useSession } from '@/data/session';
+import { availabilityOutlook } from '@/data/availability';
 import { useActions, useDB } from '@/data/store';
 import { canSeeFinancials } from '@/navigation/access';
 import { useTheme } from '@/theme';
@@ -69,6 +70,7 @@ export default function FacultyProfileScreen() {
   }
 
   const name = facultyName(f);
+  const outlook = availabilityOutlook(db, f);
   const assignments = db.facultyAssignments.filter((a) => a.facultyId === f.id).sort((a, b) => (getProgramme(db, b.programmeId)?.startDate ?? '').localeCompare(getProgramme(db, a.programmeId)?.startDate ?? ''));
   const sessions = db.sessions.filter((s) => s.facultyIds.includes(f.id)).sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
   const upcoming = sessions.filter((s) => s.endDate >= DEMO_TODAY);
@@ -123,7 +125,7 @@ export default function FacultyProfileScreen() {
         meta={`${f.location} · ${tzAbbr(f.timeZone)} (${tzOffsetLabel(f.timeZone)})`}
         badges={
           <>
-            <StatusPill label={f.availability} />
+            <StatusPill label={`${outlook.label} · next 30 days`} tone={outlook.tone} />
             <StatusPill label={`Contract ${f.contractStatus}`} tone={f.contractStatus === 'Active' ? 'success' : 'warning'} />
           </>
         }
@@ -410,14 +412,8 @@ export default function FacultyProfileScreen() {
           { label: 'Assign to programme', icon: 'user-plus', onPress: () => router.push(`/faculty/assign?faculty=${f.id}`) },
           { label: 'View availability', icon: 'calendar-days', onPress: () => router.push(`/faculty/${f.id}/availability`) },
           { label: 'Share profile', icon: 'share-2', onPress: () => toast.show({ message: 'Profile link copied', icon: 'copy', tone: 'neutral' }) },
-          {
-            label: f.availability === 'Unavailable' ? 'Mark available' : 'Mark unavailable this quarter',
-            icon: 'calendar-x',
-            onPress: () => {
-              actions.update('faculty', f.id, { availability: f.availability === 'Unavailable' ? 'Available' : 'Unavailable' });
-              toast.show({ message: 'Availability updated', detail: name });
-            },
-          },
+          { label: 'Place a tentative hold', icon: 'hourglass', onPress: () => router.push(`/faculty-booking/new?faculty=${f.id}`) },
+          { label: 'Assignments & holds', icon: 'list-checks', onPress: () => router.push(`/faculty/assignments?faculty=${f.id}`) },
         ]}
       />
     </Screen>

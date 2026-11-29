@@ -2,7 +2,9 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { Avatar, Card, KeyValue, ListGroup, ListRow, Screen, Section, SegmentedControl, Tag, Text, useDialog } from '@/components';
+import { upcomingBlocks } from '@/data/availability';
 import { useSession } from '@/data/session';
+import { useDB } from '@/data/store';
 import type { ThemePreference } from '@/theme';
 import { TIMEZONES } from '@/utils/dates';
 
@@ -51,6 +53,8 @@ export function ExternalSettings() {
 export default function FacultyProfileScreen() {
   const scope = useFacultyScope();
   const { me } = scope;
+  const db = useDB();
+  const blocks = upcomingBlocks(db, me.id);
   const avg = scope.feedback.length ? scope.feedback.reduce((s, f) => s + f.rating, 0) / scope.feedback.length : me.rating;
   return (
     <Screen title="Profile" back={false}>
@@ -86,7 +90,7 @@ export default function FacultyProfileScreen() {
 
       <Section title="My teaching">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          <HubLink icon="calendar-check" label="Availability" detail={me.unavailable.length ? `${me.unavailable.length} blocked period${me.unavailable.length === 1 ? '' : 's'}` : 'All dates open'} route="/fm/availability" tone="accent" />
+          <HubLink icon="calendar-check" label="Availability" detail={blocks.length ? `${blocks.length} upcoming period${blocks.length === 1 ? '' : 's'} declared` : 'Keep your calendar current'} route="/fm/availability" tone="accent" />
           <HubLink icon="book-open" label="Materials" detail={`${scope.materials.length} items`} route="/fm/materials" tone="violet" />
           <HubLink icon="file-signature" label="Contracts" detail="Agreements & status" route="/fm/contracts" tone="info" />
           <HubLink icon="wallet" label="Payments" detail="Your fees & invoices" route="/fm/payments" tone="success" />

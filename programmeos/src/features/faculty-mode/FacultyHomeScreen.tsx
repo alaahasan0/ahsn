@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { Avatar, Button, Card, HeaderActions, Icon, IconButton, IconTile, ListGroup, ListRow, Screen, Section, StatusPill, Text, Touchable, useToast } from '@/components';
+import { allConflicts, bookingView, resolveDay } from '@/data/availability';
 import { getProgramme, unreadCount } from '@/data/selectors';
 import { useActions, useDB } from '@/data/store';
 import { makeStyles, useStyles, useTheme } from '@/theme';
@@ -12,6 +13,7 @@ import { READY_STATUSES, useFacultyScope } from './data';
 import { localState, useLocalState } from './localState';
 import { useRequestResponse } from './useRequestResponse';
 import { NOTIFICATION_ICON } from '../shared/helpers';
+import { AvailabilityBadge } from '../availability/visuals';
 
 export default function FacultyHomeScreen() {
   const s = useStyles(styles);
@@ -101,6 +103,8 @@ export default function FacultyHomeScreen() {
           <Text tone="secondary">New teaching requests will appear here.</Text>
         </Card>
       )}
+
+      <AvailabilityCard />
 
       <Section title="Needs your response">
         <ListGroup>
@@ -245,3 +249,53 @@ const styles = makeStyles((t) => ({
   dot: { width: 10, height: 34, borderRadius: 4 },
   unread: { width: 9, height: 9, borderRadius: 5 },
 }));
+
+/** Availability at a glance: today's declared status, tentative holds and conflicts. */
+function AvailabilityCard() {
+  const db = useDB();
+  const { me } = useFacultyScope();
+  const today = localNow(me.timeZone).date;
+  const day = resolveDay(db, me, today);
+  const holds = db.facultyBookings.filter((b) => b.facultyId === me.id && b.status === 'tentative_hold').map((b) => bookingView(b)).filter((b) => !b.past);
+  const conflicts = allConflicts(db).byFaculty[me.id] ?? [];
+  return (
+    <Section title="Availability & holds" action="Calendar" onAction={() => router.push('/faculty-mode/schedule')}>
+      <Card style={{ gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text variant="headline" style={{ flex: 1 }}>
+            Today
+          </Text>
+          <AvailabilityBadge status={day.status} />
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Touchable onPress={() => router.push('/fm/assignments')} style={{ flex: 1, gap: 2 }} accessibilityRole="button" accessibilityLabel={`${holds.length} tentative holds`}>
+            <Text variant="metricSm" tone="violet">
+              {holds.length}
+            </Text>
+            <Text variant="caption" tone="tertiary">
+              Tentative hold{holds.length === 1 ? '' : 's'}
+            </Text>
+          </Touchable>
+          <Touchable onPress={() => router.push('/fm/assignments')} style={{ flex: 1, gap: 2 }} accessibilityRole="button" accessibilityLabel={`${conflicts.length} scheduling conflicts`}>
+            <Text variant="metricSm" tone={conflicts.length ? 'danger' : 'primary'}>
+              {conflicts.length}
+            </Text>
+            <Text variant="caption" tone="tertiary">
+              Conflict{conflicts.length === 1 ? '' : 's'}
+            </Text>
+          </Touchable>
+        </View>
+        {holds[0] ? (
+          <Text variant="footnote" tone="secondary">
+            Next hold: {getProgramme(db, holds[0].programmeId)?.name} · {formatRange(holds[0].startDate, holds[0].endDate)}
+            {holds[0].holdExpiresOn ? ` · held until ${formatDate(holds[0].holdExpiresOn, { year: false })}` : ''}
+          </Text>
+        ) : null}
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button title="Update availability" icon="calendar-check" size="sm" onPress={() => router.push('/fm/availability')} style={{ flex: 1 }} />
+          <Button title="Assignments" variant="secondary" size="sm" onPress={() => router.push('/fm/assignments')} style={{ flex: 1 }} />
+        </View>
+      </Card>
+    </Section>
+  );
+}

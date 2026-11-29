@@ -1,5 +1,7 @@
 import type { ISODate, ISODateTime, TimeOfDay, TimeZoneId } from '@/data/models';
 
+import { localToUtc, offsetLabelFor, utcToLocal, zoneAbbr, zoneOffset, ZONE_IDS, ZONES } from './timezones';
+
 /**
  * Date utilities that never depend on the device clock or locale/ICU time-zone data.
  * The prototype runs on a fixed "today" so the sample scenario stays coherent.
@@ -15,15 +17,18 @@ export const WEEKDAYS_MIN = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 export type TimeZoneInfo = { id: TimeZoneId; abbr: string; offset: number; city: string; label: string };
 
-/** Fixed offsets valid for the 2027 scenario (London on BST from 28 March 2027). */
-export const TIMEZONES: Record<TimeZoneId, TimeZoneInfo> = {
-  'Asia/Dubai': { id: 'Asia/Dubai', abbr: 'GST', offset: 4, city: 'Dubai', label: 'Gulf Standard Time' },
-  'Asia/Singapore': { id: 'Asia/Singapore', abbr: 'SGT', offset: 8, city: 'Singapore', label: 'Singapore Time' },
-  'Europe/London': { id: 'Europe/London', abbr: 'BST', offset: 1, city: 'London', label: 'British Summer Time' },
-  'Asia/Riyadh': { id: 'Asia/Riyadh', abbr: 'AST', offset: 3, city: 'Riyadh', label: 'Arabia Standard Time' },
-  'Asia/Kolkata': { id: 'Asia/Kolkata', abbr: 'IST', offset: 5.5, city: 'Mumbai', label: 'India Standard Time' },
-  'America/New_York': { id: 'America/New_York', abbr: 'EDT', offset: -4, city: 'New York', label: 'Eastern Daylight Time' },
-};
+/**
+ * Zone summary as of the demo date. Offsets and abbreviations change with daylight saving,
+ * so anything tied to a specific date should use `tzAbbr(tz, date)`, `absoluteMinutes` or
+ * `convertZone`, which are DST-aware (see utils/timezones.ts).
+ */
+export const TIMEZONES: Record<TimeZoneId, TimeZoneInfo> = Object.fromEntries(
+  ZONE_IDS.map((id) => {
+    const z = ZONES[id];
+    const offset = zoneOffset(id, DEMO_TODAY) / 60;
+    return [id, { id, abbr: zoneAbbr(id, DEMO_TODAY), offset, city: z.city, label: z.label }];
+  }),
+) as Record<TimeZoneId, TimeZoneInfo>;
 
 export function parseDate(d: ISODate): { y: number; m: number; day: number } {
   const [y, m, day] = d.split('-').map(Number);
@@ -200,29 +205,24 @@ export function durationMinutesLabel(a: TimeOfDay, b: TimeOfDay) {
   return m ? `${h}h ${m}m` : `${h}h`;
 }
 
-/** Absolute minutes (UTC) — used for conflict detection across time zones. */
+/** Absolute minutes (UTC) — used for conflict detection across time zones. DST-aware. */
 export function absoluteMinutes(date: ISODate, time: TimeOfDay, tz: TimeZoneId): number {
-  return toDayNumber(date) * 1440 + minutesOf(time) - TIMEZONES[tz].offset * 60;
+  return localToUtc(date, time, tz);
 }
 
-/** Convert a local date/time from one zone into another. */
-export function convertZone(date: ISODate, time: TimeOfDay, from: TimeZoneId, to: TimeZoneId): { date: ISODate; time: TimeOfDay } {
-  const abs = absoluteMinutes(date, time, from) + TIMEZONES[to].offset * 60;
-  const day = Math.floor(abs / 1440);
-  return { date: fromDayNumber(day), time: timeFromMinutes(abs - day * 1440) };
+/** Convert a local date/time from one zone into another, honouring daylight saving in both. */
+export function convertZone(date: ISODate, time: TimeOfDay, from: TimeZoneId, to: TimeZoneId): { date: ISODate; time: TimeOfDay; abbr: string } {
+  const l = utcToLocal(localToUtc(date, time, from), to);
+  return { date: l.date, time: l.time, abbr: l.abbr };
 }
 
-export function tzAbbr(tz: TimeZoneId) {
-  return TIMEZONES[tz].abbr;
+/** Abbreviation in force on a date (defaults to the demo date): BST in summer, GMT in winter. */
+export function tzAbbr(tz: TimeZoneId, date: ISODate = DEMO_TODAY, time: TimeOfDay = '12:00') {
+  return zoneAbbr(tz, date, time);
 }
 
-export function tzOffsetLabel(tz: TimeZoneId) {
-  const o = TIMEZONES[tz].offset;
-  const sign = o >= 0 ? '+' : '−';
-  const abs = Math.abs(o);
-  const h = Math.floor(abs);
-  const m = Math.round((abs - h) * 60);
-  return `UTC${sign}${h}${m ? `:${String(m).padStart(2, '0')}` : ''}`;
+export function tzOffsetLabel(tz: TimeZoneId, date: ISODate = DEMO_TODAY) {
+  return offsetLabelFor(zoneOffset(tz, date));
 }
 
 // ─── Date-times (activity, messages) ──────────────────────────────────────────

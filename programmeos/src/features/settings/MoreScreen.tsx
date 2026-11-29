@@ -22,6 +22,7 @@ export default function MoreScreen() {
       items: [
         { label: 'People', icon: 'users-round', tone: 'accent', route: '/people', module: 'people', detail: 'Staff, faculty, learners, contacts' },
         { label: 'Faculty', icon: 'users', tone: 'warning', route: '/faculty', module: 'faculty', detail: `${db.faculty.length} instructors` },
+        { label: 'Faculty availability', icon: 'calendar-check', tone: 'success', route: '/faculty/availability', module: 'facultyAvailability', detail: 'Availability, holds, workload' },
         { label: 'Learners', icon: 'graduation-cap', tone: 'success', route: '/learners', module: 'learners', detail: `${db.learners.length} participants` },
         { label: 'Clients', icon: 'building-2', tone: 'info', route: '/clients', module: 'clients', detail: `${db.clients.length} institutional & corporate` },
         { label: 'Calendar', icon: 'calendar-days', tone: 'violet', route: '/calendar', module: 'calendar', detail: 'Programme & faculty schedules' },

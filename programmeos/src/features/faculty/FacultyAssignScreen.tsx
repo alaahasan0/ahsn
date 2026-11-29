@@ -25,11 +25,12 @@ import {
   useDialog,
   useToast,
 } from '@/components';
+import { availabilityOutlook, unavailablePeriods } from '@/data/availability';
 import type { FacultyAssignment, ID } from '@/data/models';
 import { facultyAvailability, facultyName, getFaculty, getProgramme, programmePhase, readinessFor } from '@/data/selectors';
 import { useActions, useDB } from '@/data/store';
 import { useTheme } from '@/theme';
-import { addDays, DEMO_TODAY, formatDate, formatRange, tzAbbr } from '@/utils/dates';
+import { addDays, DEMO_TODAY, diffDays, formatDate, formatRange, tzAbbr } from '@/utils/dates';
 import { money, searchMatch } from '@/utils/format';
 
 import { SESSION_KIND_ICON } from '../shared/helpers';
@@ -63,13 +64,14 @@ export default function FacultyAssignScreen() {
   const progSessions = db.sessions.filter((s) => s.programmeId === programmeId && s.status !== 'Cancelled' && s.status !== 'Completed').sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
   const chosen = progSessions.filter((s) => sessionIds.includes(s.id));
   const checks = fac ? chosen.map((s) => ({ session: s, ...facultyAvailability(db, fac.id, s.date, s.start, s.end, s.timeZone) })).map((c) => ({ ...c, clashes: c.clashes.filter((x) => x.id !== c.session.id) })).map((c) => ({ ...c, free: !c.clashes.length && !c.blocked.length })) : [];
-  const rangeBlocks = fac && prog ? fac.unavailable.filter((u) => u.from <= prog.endDate && u.to >= prog.startDate) : [];
+  const rangeBlocks = fac && prog ? unavailablePeriods(db, fac.id, prog.startDate, prog.endDate).map((b) => ({ from: b.startDate, to: b.endDate, reason: b.title ?? 'Unavailable' })) : [];
   const existing = db.facultyAssignments.find((a) => a.facultyId === facultyId && a.programmeId === programmeId && a.id !== assignmentId && a.status !== 'Declined');
   const conflictCount = checks.filter((c) => !c.free).length;
   const days = Math.max(1, new Set(chosen.flatMap((s) => (s.date === s.endDate ? [s.date] : [s.date, s.endDate]))).size);
   const fee = (fac?.dailyFee ?? 0) * days;
   const programmes = db.programmes.filter((p) => !p.archived && !p.cancelled && programmePhase(p) !== 'completed').sort((a, b) => a.startDate.localeCompare(b.startDate));
-  const facultyList = db.faculty.filter((f) => searchMatch(q, f.name, f.title, ...f.expertise)).sort((a, b) => (a.availability === 'Available' ? -1 : 0) - (b.availability === 'Available' ? -1 : 0) || a.utilisation - b.utilisation);
+  const outlooks = Object.fromEntries(db.faculty.map((f) => [f.id, availabilityOutlook(db, f, prog?.startDate ?? DEMO_TODAY, prog ? Math.max(7, diffDays(prog.endDate, prog.startDate) + 1) : 30)]));
+  const facultyList = db.faculty.filter((f) => searchMatch(q, f.name, f.title, ...f.expertise)).sort((a, b) => outlooks[b.id].freeDays - outlooks[a.id].freeDays || a.utilisation - b.utilisation);
 
   const sendRequest = async () => {
     if (!fac || !prog) return;
@@ -168,7 +170,7 @@ export default function FacultyAssignScreen() {
             {facultyList.map((f) => {
               const sel = f.id === facultyId;
               return (
-                <Touchable key={f.id} onPress={() => setFacultyId(f.id)} feedback="highlight" pressedStyle={{ backgroundColor: colors.surfacePressed }} style={{ flexDirection: 'row', gap: 12, padding: 14, alignItems: 'center', backgroundColor: sel ? colors.accentSoft : undefined }} accessibilityState={{ selected: sel }} accessibilityLabel={`${facultyName(f)}, ${f.availability}, ${f.utilisation}% utilised`}>
+                <Touchable key={f.id} onPress={() => setFacultyId(f.id)} feedback="highlight" pressedStyle={{ backgroundColor: colors.surfacePressed }} style={{ flexDirection: 'row', gap: 12, padding: 14, alignItems: 'center', backgroundColor: sel ? colors.accentSoft : undefined }} accessibilityState={{ selected: sel }} accessibilityLabel={`${facultyName(f)}, ${outlooks[f.id].label}, ${f.utilisation}% utilised`}>
                   <Avatar name={f.name} hue={f.avatarHue} initials={f.initials} size={40} />
                   <View style={{ flex: 1, gap: 4, minWidth: 0 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -188,7 +190,7 @@ export default function FacultyAssignScreen() {
                     </View>
                   </View>
                   <View style={{ alignItems: 'flex-end', gap: 6 }}>
-                    <StatusPill label={f.availability} />
+                    <StatusPill label={outlooks[f.id].label} tone={outlooks[f.id].tone} />
                     {sel ? <Icon name="circle-check" size={20} tone="accent" /> : null}
                   </View>
                 </Touchable>

@@ -28,6 +28,7 @@ const MODAL_ROUTES = [
   'task/new',
   'session/new',
   'faculty/assign',
+  'faculty-booking/new',
   'hotel-booking/new',
   'learners/import',
   'learners/register',

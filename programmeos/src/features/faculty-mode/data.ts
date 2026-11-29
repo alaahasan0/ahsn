@@ -29,8 +29,9 @@ export function facultyScope(db: DB, facultyId: ID) {
   const bookings = db.hotelBookings.filter((b) => b.guest.kind === 'faculty' && b.guest.id === me.id);
   const documents = db.documents.filter((d) => d.facultyId === me.id || (d.visibleToFaculty && (!d.programmeId || programmeIds.includes(d.programmeId))));
   const feedback = db.facultyFeedback.filter((f) => f.facultyId === me.id);
-  const notifications = db.notifications.filter((n) => n.audience === 'faculty').sort((a, b) => b.date.localeCompare(a.date));
-  return { me, assignments, programmeIds, programmes, sessions, upcoming, past, materials, itineraries, bookings, documents, feedback, notifications };
+  const notifications = db.notifications.filter((n) => n.audience === 'faculty' && (!n.recipientId || n.recipientId === me.id)).sort((a, b) => b.date.localeCompare(a.date));
+  const bookings2 = db.facultyBookings.filter((b) => b.facultyId === me.id);
+  return { me, assignments, programmeIds, programmes, sessions, upcoming, past, materials, itineraries, bookings, documents, feedback, notifications, facultyBookings: bookings2 };
 }
 
 export const READY_STATUSES: FacultyAssignment['status'][] = ['Confirmed', 'Contract Issued', 'Contracted'];

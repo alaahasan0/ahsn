@@ -227,7 +227,7 @@ function FacultyWorkflow() {
   const toast = useToast();
   const { userId } = useSession();
   const params = useLocalSearchParams<{ assignment?: string }>();
-  const statusRank: Record<FacultyAssignment['status'], number> = { 'Request Sent': 0, Proposed: 1, Declined: 2, Confirmed: 3, 'Contract Issued': 4, Contracted: 5 };
+  const statusRank: Record<FacultyAssignment['status'], number> = { 'Request Sent': 0, Proposed: 1, Declined: 2, Confirmed: 3, 'Contract Issued': 4, Contracted: 5, Withdrawn: 6 };
   const list = db.facultyAssignments.filter((a) => !getProgramme(db, a.programmeId)?.archived).sort((x, y) => statusRank[x.status] - statusRank[y.status]);
   const [aid, setAid] = useState(params.assignment && byId(list, params.assignment) ? params.assignment : 'fa-dte-3');
   const a = byId(db.facultyAssignments, aid) ?? list[0];

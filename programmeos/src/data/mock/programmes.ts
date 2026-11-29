@@ -122,6 +122,31 @@ export const programmes: Programme[] = [
     objectives: ['Map and stress-test supply chain risk', 'Build resilient sourcing strategies'],
     tags: ['Operations', 'Cancelled'], accentHue: 20,
   },
+  // ── Pipeline: proposals awaiting a client decision (faculty held tentatively)
+  {
+    id: 'p-hpl', code: 'PRG-2027-024', name: 'High-Potential Leaders Programme', shortName: 'HPL',
+    clientId: 'c-meridian', managerId: 's-layla', ownerId: 's-james', coordinatorId: 's-omar',
+    type: '5-Day Residential Programme', deliveryMode: 'In-person', startDate: '2027-06-07', endDate: '2027-06-10',
+    location: 'Creekside Grand Hotel, Dubai', venueId: 'v-creekside', timeZone: 'Asia/Dubai',
+    contractValue: 392_000, budget: 0, revenue: 0, committed: 0, actual: 0,
+    status: { commercial: 'Proposal', operational: 'Planning', academic: 'Design', logistics: 'Not Started', financial: 'Budget Draft', delivery: 'Not Started' },
+    stage: 'approved', capacity: 22, clientDecisionDue: '2027-04-09',
+    description: 'A four-day accelerator for Meridian’s next generation of senior leaders. Proposal submitted 18 March; Meridian’s L&D committee decides on 9 April. Faculty are held tentatively until then.',
+    objectives: ['Build enterprise leadership capability', 'Lead through ambiguity', 'Strengthen executive presence'],
+    tags: ['Leadership', 'Pipeline'], accentHue: 250,
+  },
+  {
+    id: 'p-cfo', code: 'PRG-2027-026', name: 'CFO Leadership Forum', shortName: 'CFO',
+    clientId: 'c-atlas', managerId: 's-yusuf', ownerId: 's-james', coordinatorId: 's-omar',
+    type: '3-Day Executive Programme', deliveryMode: 'In-person', startDate: '2027-09-13', endDate: '2027-09-15',
+    location: 'Lumen Conference Centre, Singapore', venueId: 'v-lumen', timeZone: 'Asia/Singapore',
+    contractValue: 214_000, budget: 0, revenue: 0, committed: 0, actual: 0,
+    status: { commercial: 'Negotiation', operational: 'Planning', academic: 'Design', logistics: 'Not Started', financial: 'Budget Draft', delivery: 'Not Started' },
+    stage: 'approved', capacity: 16, clientDecisionDue: '2027-05-14',
+    description: 'A three-day forum for Atlas Bank’s regional CFOs on capital allocation, financial risk and the CFO’s strategic role. Scope under negotiation.',
+    objectives: ['Sharpen capital allocation judgement', 'Lead finance as a strategic partner'],
+    tags: ['Finance', 'Pipeline'], accentHue: 200,
+  },
 ];
 
 export const cohorts: Cohort[] = [

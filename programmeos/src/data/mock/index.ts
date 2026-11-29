@@ -1,4 +1,5 @@
 import { assessments, assignments, attendance, materials, modules, sessions, submissions } from './academics';
+import { availabilityBlocks, availabilityExceptions, availabilityRules, buildBookings } from './availability';
 import { clientContacts, clientRequests, clients, contracts } from './clients';
 import { faculty, facultyAssignments, facultyFeedback } from './faculty';
 import { budgetLines, clientInvoices, transactions } from './finance';
@@ -26,6 +27,8 @@ function buildDB() {
     };
   });
 
+  const { bookings, history, extraAssignments } = buildBookings(facultyAssignments, sessions, progs, (id) => faculty.find((f) => f.id === id)?.dailyFee ?? 0);
+
   return {
     organization,
     roles,
@@ -39,8 +42,13 @@ function buildDB() {
     milestones,
     readiness,
     faculty,
-    facultyAssignments,
+    facultyAssignments: [...facultyAssignments, ...extraAssignments],
     facultyFeedback,
+    availabilityRules,
+    availabilityExceptions,
+    availabilityBlocks,
+    facultyBookings: bookings,
+    bookingHistory: history,
     learners,
     enrollments,
     attendance,

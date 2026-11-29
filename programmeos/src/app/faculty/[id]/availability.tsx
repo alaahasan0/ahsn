@@ -1,1 +1,1 @@
-export { default } from '@/features/faculty/FacultyAvailabilityScreen';
+export { default } from '@/features/availability/StaffFacultyCalendarScreen';

@@ -45,11 +45,13 @@ import {
   programmePhase,
   readinessFor,
 } from '@/data/selectors';
+import { bookingsFor } from '@/data/availability';
 import { useActions, useDB } from '@/data/store';
 import { fontFor, makeStyles, useStyles, useTheme } from '@/theme';
 import { activityStamp, formatDate, formatDateLong, formatRange, relativeDay } from '@/utils/dates';
 import { fileSize, searchMatch } from '@/utils/format';
 
+import { BookingRow, useBookingPermissions } from '../availability/bookingUi';
 import { ActivityFeed, SessionRow, TaskRow } from '../shared/Rows';
 import { ProgrammeNotFound, useProgrammeParam } from './useProgrammeParam';
 
@@ -126,11 +128,30 @@ export const ProgrammeFacultyScreen = withProgramme(({ p }) => {
   const db = useDB();
   const actions = useActions();
   const toast = useToast();
+  const perms = useBookingPermissions();
   const list = db.facultyAssignments.filter((a) => a.programmeId === p.id);
   const r = readinessFor(db, p.id);
   const fac = r.categories.find((c) => c.key === 'faculty');
+  const reserved = bookingsFor(db, { programmeId: p.id, statuses: ['tentative_hold', 'confirmed'] });
+  const pipeline = p.status.commercial === 'Proposal' || p.status.commercial === 'Negotiation';
   return (
     <Screen title="Faculty" eyebrow={p.name} headerRight={<IconButton icon="user-plus" variant="tinted" accessibilityLabel="Assign faculty" onPress={() => router.push(`/faculty/assign?programme=${p.id}` as Href)} />}>
+      {pipeline ? (
+        <Banner tone="info" icon="hourglass" title={`Awaiting client decision${p.clientDecisionDue ? ` · expected ${formatDate(p.clientDecisionDue, { year: false })}` : ''}`} message="Faculty can be held tentatively now and confirmed when the client approves the programme." style={{ marginBottom: 12 }} />
+      ) : null}
+      {perms.view ? (
+        <Section title="Reserved time" subtitle="Tentative holds and confirmed bookings on faculty calendars" first action={perms.manage ? 'Reserve faculty' : undefined} onAction={() => router.push(`/faculty-booking/new?programme=${p.id}` as Href)}>
+          {reserved.length ? (
+            <ListGroup>
+              {reserved.map((b) => (
+                <BookingRow key={b.id} b={b} show="faculty" />
+              ))}
+            </ListGroup>
+          ) : (
+            <EmptyState icon="hourglass" title="No faculty time reserved yet" message="Place a tentative hold to reserve someone while the programme is confirmed." actionLabel={perms.manage ? 'Reserve faculty' : undefined} onAction={perms.manage ? () => router.push(`/faculty-booking/new?programme=${p.id}` as Href) : undefined} compact />
+          )}
+        </Section>
+      ) : null}
       {fac?.applicable && programmePhase(p) === 'upcoming' ? (
         <Card style={{ gap: 8 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>

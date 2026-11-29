@@ -1,4 +1,6 @@
 import { DEMO_TODAY, absoluteMinutes, diffDays, durationDays } from '@/utils/dates';
+
+import { unavailablePeriods } from './availability';
 import { clamp } from '@/utils/format';
 
 import type { DB } from './mock';
@@ -441,14 +443,23 @@ export function facultyAvailability(db: DB, facultyId: ID, date: string, start: 
     const xe = absoluteMinutes(date, x.end, x.timeZone);
     return xs < e && s < xe;
   });
-  const blocked = (f?.unavailable ?? []).filter((u) => u.from <= date && u.to >= date);
+  const blocked = f
+    ? unavailablePeriods(db, f.id, date, date)
+        .filter((b) => b.allDay || b.timeZone !== tz || ((b.start ?? '00:00') < end && start < (b.end ?? '24:00')))
+        .map((b) => ({ from: b.startDate, to: b.endDate, reason: b.title ?? 'Unavailable' }))
+    : [];
   return { free: !clashes.length && !blocked.length, clashes, blocked };
 }
 
 // ─── Counts for badges ───────────────────────────────────────────────────────
 
-export function unreadCount(db: DB, audience: 'staff' | 'faculty' | 'learner') {
-  return db.notifications.filter((n) => n.audience === audience && !n.read).length;
+/** Unread notifications for an audience; recipient-specific ones only count for that person. */
+export function unreadCount(db: DB, audience: 'staff' | 'faculty' | 'learner', recipientId?: ID) {
+  return notificationsFor(db, audience, recipientId).filter((n) => !n.read).length;
+}
+
+export function notificationsFor(db: DB, audience: 'staff' | 'faculty' | 'learner', recipientId?: ID) {
+  return db.notifications.filter((n) => n.audience === audience && (!n.recipientId || !recipientId || n.recipientId === recipientId));
 }
 
 export function inboxUnread(db: DB) {

@@ -108,7 +108,7 @@ export function QuickActionsSheet({ visible, onClose, programmeId }: { visible: 
 // ─── Access + loading gates ───────────────────────────────────────────────────
 
 const MODULE_LABEL: Record<ModuleKey, string> = {
-  programmes: 'Programmes', people: 'People', faculty: 'Faculty', learners: 'Learners', clients: 'Clients', calendar: 'Calendar', finance: 'Finance', academics: 'Academics', logistics: 'Logistics', approvals: 'Approvals', documents: 'Documents', reports: 'Reports', workflows: 'Workflows', assistant: 'Assistant', settings: 'Settings', admin: 'Administration',
+  programmes: 'Programmes', people: 'People', faculty: 'Faculty', learners: 'Learners', clients: 'Clients', calendar: 'Calendar', finance: 'Finance', academics: 'Academics', logistics: 'Logistics', approvals: 'Approvals', documents: 'Documents', reports: 'Reports', workflows: 'Workflows', assistant: 'Assistant', settings: 'Settings', admin: 'Administration', facultyAvailability: 'Faculty availability',
 };
 
 /** Shows the designed "Permission restricted" state when the active role lacks access. */

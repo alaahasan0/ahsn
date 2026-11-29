@@ -8,15 +8,15 @@ import { AppTabBar, type TabConfig } from '@/navigation/TabBar';
 
 /** Faculty Mode — a deliberately simplified experience for instructors. */
 export default function FacultyTabsLayout() {
-  const { mode, signedIn } = useSession();
+  const { mode, signedIn, userId } = useSession();
   const db = useDB();
   if (!signedIn) return <Redirect href="/welcome" />;
   if (mode !== 'faculty') return <Redirect href={homeRouteFor(mode)} />;
   const tabs: TabConfig[] = [
     { name: 'index', label: 'Home', icon: 'house' },
-    { name: 'schedule', label: 'My Schedule', icon: 'calendar-days' },
+    { name: 'schedule', label: 'Calendar', icon: 'calendar-days' },
     { name: 'programmes', label: 'My Programmes', icon: 'layers' },
-    { name: 'inbox', label: 'Inbox', icon: 'inbox', badge: unreadCount(db, 'faculty') },
+    { name: 'inbox', label: 'Inbox', icon: 'inbox', badge: unreadCount(db, 'faculty', userId) },
     { name: 'profile', label: 'Profile', icon: 'user-round' },
   ];
   return (

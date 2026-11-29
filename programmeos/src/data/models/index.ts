@@ -14,7 +14,20 @@ export type TimeOfDay = string;
 /** 'YYYY-MM-DDTHH:mm' local to the demo user (used for activity, messages, notifications) */
 export type ISODateTime = string;
 export type Money = number; // whole US dollars
-export type TimeZoneId = 'Asia/Dubai' | 'Asia/Singapore' | 'Europe/London' | 'Asia/Riyadh' | 'Asia/Kolkata' | 'America/New_York';
+/** IANA zone ids. Offsets and daylight-saving rules live in utils/timezones.ts. */
+export type TimeZoneId =
+  | 'Asia/Dubai'
+  | 'Asia/Riyadh'
+  | 'Asia/Kolkata'
+  | 'Asia/Singapore'
+  | 'Asia/Tokyo'
+  | 'Europe/London'
+  | 'Europe/Paris'
+  | 'Europe/Madrid'
+  | 'Europe/Stockholm'
+  | 'Africa/Tunis'
+  | 'America/New_York'
+  | 'Australia/Sydney';
 
 // ─── Organisation & people ─────────────────────────────────────────────────────
 
@@ -203,6 +216,8 @@ export type Programme = {
   satisfaction?: number; // 0-5 evaluation average (completed / in delivery)
   nps?: number;
   templateId?: ID;
+  /** Pipeline programmes: when the client is expected to confirm. */
+  clientDecisionDue?: ISODate;
   accentHue: number;
 };
 
@@ -377,13 +392,21 @@ export type Faculty = {
   contractStatus: 'Active' | 'Pending Signature' | 'Expired' | 'Draft';
   preferredAirport: string;
   dietary?: string;
-  availability: 'Available' | 'Limited' | 'Unavailable';
-  unavailable: { from: ISODate; to: ISODate; reason: string }[];
+  /**
+   * Hours the faculty member is normally willing to teach, in their own time zone. Used to
+   * flag time-zone conflicts (a 09:00 Dubai session is 01:00 in New York). Declared
+   * availability lives in AvailabilityRule / AvailabilityException / AvailabilityBlock.
+   */
+  workingHours: { start: TimeOfDay; end: TimeOfDay };
   avatarHue: number;
   utilisation: number; // 0-100 this quarter
 };
 
-export type FacultyAssignmentStatus = 'Proposed' | 'Request Sent' | 'Confirmed' | 'Declined' | 'Contract Issued' | 'Contracted';
+/**
+ * Engagement / contracting workflow for a faculty member on a programme (request, contract).
+ * Separate from the time reservation (FacultyBooking) and from declared availability.
+ */
+export type FacultyAssignmentStatus = 'Proposed' | 'Request Sent' | 'Confirmed' | 'Declined' | 'Contract Issued' | 'Contracted' | 'Withdrawn';
 
 export type FacultyAssignment = {
   id: ID;
@@ -396,6 +419,160 @@ export type FacultyAssignment = {
   fee: Money;
   requestedOn: ISODate;
   confirmedOn?: ISODate;
+};
+
+// ─── Faculty availability (declared by the faculty member) ───────────────────
+
+/**
+ * The faculty member's declared availability. Three states only; time with no declaration
+ * is "not declared" (no information), never assumed available.
+ */
+export type AvailabilityStatus = 'available' | 'tentative' | 'unavailable';
+
+/** Recurring weekly pattern, e.g. every Monday 09:00–15:00 in the faculty member's zone. */
+export type AvailabilityRule = {
+  id: ID;
+  facultyId: ID;
+  status: AvailabilityStatus;
+  /** 0 = Sunday … 6 = Saturday */
+  weekdays: number[];
+  start: TimeOfDay;
+  end: TimeOfDay;
+  timeZone: TimeZoneId;
+  validFrom: ISODate;
+  validTo?: ISODate;
+  label?: string;
+  updatedBy: ID;
+  updatedAt: ISODateTime;
+};
+
+/**
+ * One-date override of the recurring pattern. 'remove' cancels the pattern on that date;
+ * 'replace' substitutes a different status and/or hours. Always wins over the rule.
+ */
+export type AvailabilityException = {
+  id: ID;
+  facultyId: ID;
+  /** When set, only this rule is overridden; otherwise every rule on that date. */
+  ruleId?: ID;
+  date: ISODate;
+  kind: 'remove' | 'replace';
+  status?: AvailabilityStatus;
+  allDay?: boolean;
+  start?: TimeOfDay;
+  end?: TimeOfDay;
+  timeZone: TimeZoneId;
+  note?: string;
+  updatedBy: ID;
+  updatedAt: ISODateTime;
+};
+
+/** 'availability' is a plain declaration; the others are named blocked periods. */
+export type AvailabilityBlockKind = 'availability' | 'personal' | 'vacation' | 'travel';
+
+/** One-off declared period: whole days, or the same hours on each day of the range. */
+export type AvailabilityBlock = {
+  id: ID;
+  facultyId: ID;
+  status: AvailabilityStatus;
+  kind: AvailabilityBlockKind;
+  startDate: ISODate;
+  endDate: ISODate;
+  allDay: boolean;
+  start?: TimeOfDay;
+  end?: TimeOfDay;
+  timeZone: TimeZoneId;
+  title?: string;
+  note?: string;
+  updatedBy: ID;
+  updatedAt: ISODateTime;
+};
+
+// ─── Faculty bookings (time reserved on a programme) ─────────────────────────
+
+/**
+ * Lifecycle of a time reservation for a faculty member on a specific programme.
+ * Never mixed with AvailabilityStatus: a faculty member can be Available with no booking,
+ * hold a Tentative Hold, or be Confirmed.
+ */
+export type BookingLifecycleStatus = 'tentative_hold' | 'confirmed' | 'released' | 'cancelled';
+
+/** A proposed teaching window, in the programme's time zone. */
+export type BookingSlot = {
+  id: ID;
+  date: ISODate;
+  start: TimeOfDay;
+  end: TimeOfDay;
+  timeZone: TimeZoneId;
+  /**
+   * in_person: the faculty member travels, so availability is checked by date.
+   * remote: taught from home, so the exact hours are checked in their own time zone.
+   */
+  delivery: 'in_person' | 'remote';
+  sessionId?: ID;
+  label?: string;
+};
+
+export type ConflictKind = 'availability' | 'tentative_booking' | 'confirmed_booking' | 'time_zone';
+
+export type ConflictOverride = { kind: ConflictKind; reason: string; by: ID; at: ISODateTime };
+
+export type FacultyBooking = {
+  id: ID;
+  facultyId: ID;
+  programmeId: ID;
+  /** Engagement record (role, fee, contract) this reservation belongs to. */
+  assignmentId?: ID;
+  role: FacultyAssignment['role'];
+  status: BookingLifecycleStatus;
+  slots: BookingSlot[];
+  /** Internal notes: visible to staff only, never to the faculty member. */
+  notes?: string;
+  /** Optional date after which an unconfirmed hold should be extended or released. */
+  holdExpiresOn?: ISODate;
+  createdBy: ID;
+  createdAt: ISODateTime;
+  confirmedBy?: ID;
+  confirmedAt?: ISODateTime;
+  releasedBy?: ID;
+  releasedAt?: ISODateTime;
+  releaseReason?: string;
+  /** Conflicts a person reviewed and explicitly accepted, with the reason given. */
+  overrides: ConflictOverride[];
+};
+
+/** A Tentative Hold is a FacultyBooking in the 'tentative_hold' state. */
+export type TentativeHold = FacultyBooking & { status: 'tentative_hold' };
+/** A Confirmed Booking is a FacultyBooking in the 'confirmed' state. */
+export type ConfirmedBooking = FacultyBooking & { status: 'confirmed' };
+
+/** Append-only audit trail for bookings. */
+export type BookingHistoryEntry = {
+  id: ID;
+  bookingId: ID;
+  at: ISODateTime;
+  actorId: ID;
+  action: 'created' | 'extended' | 'confirmed' | 'released' | 'cancelled' | 'slots_changed' | 'note_updated' | 'conflict_override' | 'programme_dates_changed';
+  fromStatus?: BookingLifecycleStatus;
+  toStatus?: BookingLifecycleStatus;
+  detail: string;
+};
+
+export type ConflictSeverity = 'blocking' | 'warning' | 'info';
+
+/** Derived (never stored): a scheduling problem found by the conflict engine. */
+export type SchedulingConflict = {
+  id: string;
+  kind: ConflictKind;
+  severity: ConflictSeverity;
+  facultyId: ID;
+  bookingId?: ID;
+  otherBookingId?: ID;
+  slotId?: ID;
+  date: ISODate;
+  title: string;
+  detail: string;
+  suggestions: string[];
 };
 
 export type FacultyFeedback = {
@@ -827,6 +1004,8 @@ export type AppNotification = {
   programmeId?: ID;
   route?: string;
   audience: 'staff' | 'faculty' | 'learner';
+  /** Specific person the notification is for (faculty id or staff id); unset = everyone in the audience. */
+  recipientId?: ID;
   actorName?: string;
 };
 
