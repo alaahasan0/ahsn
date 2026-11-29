@@ -22,12 +22,14 @@ import { useAppState } from '@/store/AppStore';
 import { searchCustomers, useAllCustomerStats } from '@/store/selectors';
 import { useTheme } from '@/theme';
 import type { CustomerCategory } from '@/types/models';
+import { useAreaBack } from '@/components/navigation/useAreaBack';
 
 type Sort = 'recent' | 'name' | 'visits';
 type Filter = 'all' | CustomerCategory;
 
 /** Customer list with search, category filter and sort. Shared by owner and barber workspaces. */
 export default function CustomersListScreen({ inTabs }: { inTabs?: boolean }) {
+  const areaBack = useAreaBack();
   const { colors } = useTheme();
   const { t, tp, l, lang } = useI18n();
   const { customers } = useAppState();
@@ -67,7 +69,8 @@ export default function CustomersListScreen({ inTabs }: { inTabs?: boolean }) {
       header={
         <Header
           variant="large"
-          back={!inTabs}
+          back
+          onBack={inTabs ? areaBack : undefined}
           title={t('customers.title')}
           subtitle={tp('customers.count', customers.length)}
           right={

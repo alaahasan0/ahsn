@@ -22,7 +22,7 @@ export interface PortalShellProps {
   step?: PortalStep;
   title?: string;
   subtitle?: string;
-  /** Back target; pass true to use history. */
+  /** Back target: a path, or history (default). Pass false to hide the back button. */
   back?: boolean | string;
   footer?: ReactNode;
   children: ReactNode;
@@ -40,13 +40,15 @@ export function PortalShell({ salonName, step, title, subtitle, back, footer, ch
   const goBack = () => {
     if (typeof back === 'string') router.replace(back as never);
     else if (router.canGoBack()) router.back();
+    // Opened directly from a link: leave the portal for the prototype's welcome screen.
+    else router.replace('/welcome');
   };
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }} testID={testID}>
       <View style={{ paddingTop: insets.top, backgroundColor: colors.background }}>
         <View style={{ width: '100%', maxWidth: PORTAL_MAX_WIDTH, alignSelf: 'center', height: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8 }}>
-          {back ? <IconButton icon="chevron-left" iconSize={24} onPress={goBack} accessibilityLabel={t('common.actions.back')} /> : <View style={{ width: 8 }} />}
+          {back !== false ? <IconButton icon="chevron-left" iconSize={24} onPress={goBack} accessibilityLabel={t('common.actions.back')} /> : <View style={{ width: 8 }} />}
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <BrandMark size={26} />
             <Text variant="headline" numberOfLines={1} style={{ flexShrink: 1 }}>

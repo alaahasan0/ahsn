@@ -24,10 +24,12 @@ import { usePreferences, type ThemeMode } from '@/store/preferences';
 import { useBarber, useBarbers } from '@/store/selectors';
 import { useTheme } from '@/theme';
 import type { Weekday } from '@/types/models';
+import { useAreaBack } from '@/components/navigation/useAreaBack';
 
 const ORDER: Weekday[] = [6, 0, 1, 2, 3, 4, 5];
 
 export default function ProfileScreen() {
+  const areaBack = useAreaBack();
   const { colors, radius } = useTheme();
   const { t, l, f } = useI18n();
   const prefs = usePreferences();
@@ -57,7 +59,7 @@ export default function ProfileScreen() {
   ];
 
   return (
-    <Screen inTabs header={<Header variant="large" back={false} title={t('barber.profile.title')} />}>
+    <Screen inTabs header={<Header variant="large" back onBack={areaBack} title={t('barber.profile.title')} />}>
       <View style={{ gap: 24, paddingTop: 4 }}>
         <Card style={{ gap: 16 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>

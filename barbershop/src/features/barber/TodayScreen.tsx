@@ -28,10 +28,12 @@ import { useTheme } from '@/theme';
 import type { Appointment } from '@/types/models';
 
 import { ScheduleTimeline } from './ScheduleTimeline';
+import { useAreaBack } from '@/components/navigation/useAreaBack';
 
 const end = (a: Appointment) => addMinutes(new Date(a.start), a.durationMin);
 
 export default function TodayScreen() {
+  const areaBack = useAreaBack();
   const { colors } = useTheme();
   const { t, f, l } = useI18n();
   const { barberId } = usePreferences();
@@ -82,7 +84,8 @@ export default function TodayScreen() {
       header={
         <Header
           variant="large"
-          back={false}
+          back
+          onBack={areaBack}
           eyebrow={`${greeting} · ${f.dateLong(today())}`}
           title={t('barber.hello', { name: firstName })}
           subtitle={live.length ? t('barber.summary', { total: live.length, done, left: live.length - done }) : t('barber.summaryEmpty')}

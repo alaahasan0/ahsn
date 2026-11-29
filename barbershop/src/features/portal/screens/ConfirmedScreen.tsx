@@ -30,6 +30,7 @@ export default function ConfirmedScreen() {
   return (
     <PortalShell
       salonName={salon.name}
+      back={path()}
       testID="portal-confirmed"
       footer={
         <>

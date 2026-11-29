@@ -9,8 +9,10 @@ import { useActions, useAppState } from '@/store/AppStore';
 import { usePreferences } from '@/store/preferences';
 import { useUnreadNotifications } from '@/store/selectors';
 import { useTheme } from '@/theme';
+import { useAreaBack } from '@/components/navigation/useAreaBack';
 
 export default function MoreScreen() {
+  const areaBack = useAreaBack();
   const { colors, isDark } = useTheme();
   const { t, l, lang, setLanguage } = useI18n();
   const prefs = usePreferences();
@@ -23,7 +25,7 @@ export default function MoreScreen() {
   const activeRecurring = recurring.filter((r) => r.status === 'active').length;
 
   return (
-    <Screen inTabs header={<Header variant="large" back={false} title={t('settings.more.title')} />}>
+    <Screen inTabs header={<Header variant="large" back onBack={areaBack} title={t('settings.more.title')} />}>
       <View style={{ gap: 28, paddingTop: 8 }}>
         <Card onPress={() => router.push('/settings/salon')} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <BrandMark size={52} />

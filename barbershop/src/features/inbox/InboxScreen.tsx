@@ -26,6 +26,7 @@ import { useActions, useAppState } from '@/store/AppStore';
 import { useActivity, useInboxCounts, useLookup } from '@/store/selectors';
 import { useTheme } from '@/theme';
 import { BOOKING_SOURCES, type ActivityEvent, type Appointment, type BookingSource } from '@/types/models';
+import { useAreaBack } from '@/components/navigation/useAreaBack';
 
 type Tab = 'requests' | 'awaiting' | 'recent' | 'expired' | 'cancelled' | 'activity';
 const TABS: Tab[] = ['requests', 'awaiting', 'recent', 'expired', 'cancelled', 'activity'];
@@ -33,6 +34,7 @@ const TABS: Tab[] = ['requests', 'awaiting', 'recent', 'expired', 'cancelled', '
 const lastEventAt = (a: Appointment, type: string) => [...a.history].reverse().find((h) => h.type === type);
 
 export default function InboxScreen() {
+  const areaBack = useAreaBack();
   const { t, f } = useI18n();
   const { appointments } = useAppState();
   const counts = useInboxCounts();
@@ -70,7 +72,8 @@ export default function InboxScreen() {
       header={
         <Header
           variant="large"
-          back={false}
+          back
+          onBack={areaBack}
           title={t('inbox.title')}
           subtitle={t('inbox.subtitle')}
           right={<IconButton icon="filter" variant="filled" size={38} iconSize={17} onPress={() => setSourceSheet(true)} badge={sources.length || undefined} accessibilityLabel={t('inbox.filterSource')} />}

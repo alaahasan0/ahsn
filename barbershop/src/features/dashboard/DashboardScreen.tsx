@@ -12,6 +12,7 @@ import { useTheme } from '@/theme';
 
 import { ActivityItem } from './ActivityItem';
 import { ChairStatus } from './ChairStatus';
+import { useAreaBack } from '@/components/navigation/useAreaBack';
 
 const QUICK: { key: string; icon: IconName; label: TKey; href: Href }[] = [
   { key: 'customer', icon: 'user-plus', label: 'home.actions.addCustomer', href: '/customers/new' },
@@ -21,6 +22,7 @@ const QUICK: { key: string; icon: IconName; label: TKey; href: Href }[] = [
 ];
 
 export default function DashboardScreen() {
+  const areaBack = useAreaBack();
   const { colors, radius, status } = useTheme();
   const { t, tp, l, f } = useI18n();
   const { salon, currentUser } = useAppState();
@@ -53,7 +55,8 @@ export default function DashboardScreen() {
       header={
         <Header
           variant="large"
-          back={false}
+          back
+          onBack={areaBack}
           eyebrow={f.dateLong(day)}
           title={t('home.greeting', { greeting, name: firstName })}
         >

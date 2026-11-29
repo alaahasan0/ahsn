@@ -21,6 +21,7 @@ import { useAppState } from '@/store/AppStore';
 import { filterAppointments, useBarbers, useServices } from '@/store/selectors';
 import { useTheme } from '@/theme';
 import type { Appointment } from '@/types/models';
+import { useAreaBack } from '@/components/navigation/useAreaBack';
 
 type View_ = 'day' | 'week' | 'agenda';
 
@@ -31,6 +32,7 @@ export interface CalendarScreenProps {
 }
 
 export default function CalendarScreen({ barberId, inTabs }: CalendarScreenProps) {
+  const areaBack = useAreaBack();
   const { colors, radius, shadow } = useTheme();
   const { t, tp, f, l } = useI18n();
   const insets = useSafeAreaInsets();
@@ -123,7 +125,8 @@ export default function CalendarScreen({ barberId, inTabs }: CalendarScreenProps
       header={
         <Header
           variant="large"
-          back={false}
+          back
+          onBack={areaBack}
           title={t('calendar.title')}
           subtitle={locked ? l(visibleBarbers[0]?.name) : undefined}
           right={

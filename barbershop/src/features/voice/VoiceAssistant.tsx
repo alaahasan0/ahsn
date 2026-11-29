@@ -23,6 +23,7 @@ import { useTheme } from '@/theme';
 import { ProposalCard } from './ProposalCard';
 import { runIntent, spokenDay, spokenTime, SUGGESTED_INTENTS, utteranceFor, type EngineContext, type Intent, type Proposal } from './scripts';
 import { TypingDots, VoiceOrb, Waveform, type VoicePhase } from './VoiceVisuals';
+import { useAreaBack } from '@/components/navigation/useAreaBack';
 
 interface Message {
   id: string;
@@ -51,6 +52,7 @@ export interface VoiceAssistantProps {
  * explicit confirmation); speech recognition and understanding are scripted (see ./scripts.ts).
  */
 export function VoiceAssistant({ variant, onClose }: VoiceAssistantProps) {
+  const areaBack = useAreaBack();
   const { colors, radius, layout } = useTheme();
   const i18n = useI18n();
   const { t } = i18n;
@@ -229,7 +231,7 @@ export function VoiceAssistant({ variant, onClose }: VoiceAssistantProps) {
       {variant === 'modal' ? (
         <Header title={t('voice.title')} close onBack={onClose} right={headerRight} />
       ) : (
-        <Header variant="large" title={t('voice.title')} subtitle={t('voice.subtitle')} back={false} right={headerRight} />
+        <Header variant="large" title={t('voice.title')} subtitle={t('voice.subtitle')} back onBack={areaBack} right={headerRight} />
       )}
 
       <ScrollView
