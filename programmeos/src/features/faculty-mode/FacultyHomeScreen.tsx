@@ -251,7 +251,7 @@ const styles = makeStyles((t) => ({
 }));
 
 /** Availability at a glance: today's declared status, tentative holds and conflicts. */
-function AvailabilityCard() {
+export function AvailabilityCard() {
   const db = useDB();
   const { me } = useFacultyScope();
   const today = localNow(me.timeZone).date;

@@ -3,10 +3,19 @@
 **The Operating System for Executive Education.**
 *One Programme. One Workspace. One Source of Truth.*
 
-ProgrammeOS is a mobile-first programme-operations platform for executive-education providers,
-using Emeritus Education as the sample organisation. This folder contains a complete, interactive
-**frontend prototype** for iOS and Android, built with Expo. It covers the internal staff
-experience, Faculty Mode and Learner Mode.
+ProgrammeOS is a programme-operations platform for executive-education providers, using Emeritus
+Education as the sample organisation. This folder contains a complete, interactive **frontend
+prototype** built with Expo, from a single codebase:
+
+- **Web application** — desktop-first (≥1440 px desktop, ≥1280 px laptop, ≥768 px tablet) with a
+  persistent sidebar, global search, notifications centre, data tables, split views and calendars.
+- **Mobile app** for iOS and Android — unchanged mobile layouts and navigation. The web app at phone
+  width uses the mobile experience too.
+
+Both platforms share the same accounts, roles, permissions, data model, statuses and business
+logic, and cover the internal staff experience, Faculty Mode and Learner Mode. The **Faculty
+Availability** module lets faculty declare availability and lets staff place tentative holds and
+confirm bookings, with time-zone and daylight-saving-aware conflict detection.
 
 > Everything runs on local, fictional sample data. There is no backend, authentication, AI service
 > or external integration. Approvals, bookings, readiness changes and the rest are simulated in
@@ -25,8 +34,10 @@ npx expo start            # scan the QR code with Expo Go (Android) or the Camer
 ```
 
 - **Different network from your phone?** Use `npx expo start --tunnel`.
-- **Browser preview:** `npx expo start --web`, then open it with your browser's device toolbar at phone width. The app is designed for phones, not desktop.
-- **Static web build:** `npm run web:export` writes to `dist/`.
+- **Web application:** `npx expo start --web` and open it in a desktop browser. At 768 px and wider
+  you get the desktop workspace; narrower windows get the mobile layout.
+- **Static web build:** `npm run web:export` writes to `dist/` (serve it with any static file
+  server that falls back to `index.html` for unknown paths).
 
 Other checks:
 
@@ -34,6 +45,7 @@ Other checks:
 npm run typecheck         # TypeScript (strict)
 npx eslint src            # ESLint with the Expo flat config + React Compiler rules
 npm run validate:data     # every id in the sample data resolves to a real record
+npm run test:availability # availability, booking, conflict and daylight-saving invariants
 ```
 
 The prototype runs on a fixed date, **Monday 29 March 2027**, so the scenario stays coherent:
@@ -55,6 +67,22 @@ the Executive Leadership Programme starts in 14 days and is 82% ready.
 6. **Ask the assistant** (Home → Ask ProgrammeOS) or try **Voice to action** from Quick actions (+).
 7. **Settings → Prototype controls** simulates offline, slow loading and errors across the app;
    **More → UI states gallery** shows every designed state side by side.
+
+### On the web (desktop browser)
+
+1. Sign in, then use the **sidebar**, **Ctrl/⌘ K** (or `/`) global search and the **Create** menu.
+   The **Scope** filter in the top bar narrows dashboards and tables to your programmes.
+2. **Faculty → Availability**: faculty on the left, a two-week timeline on the right. Filter by
+   expertise, language, location, programme or status on a day; select several and **Compare**.
+   Click a cell for hours in your time zone and the faculty member's own.
+3. **New tentative hold** (Create menu) — pick Prof. Amara Nwosu, the High-Potential Leaders
+   Programme and 8 June. Checks update live. Create the hold, then **Confirm Faculty Booking**.
+4. **Faculty → Assignments**: bulk-extend or release holds; holds expiring soon are flagged.
+   Open Dr. Marcus Thorne's 14 April booking to see a blocking confirmed-booking conflict.
+5. Switch to **Faculty Mode** (profile menu) and open **My calendar** to set a day unavailable,
+   add a recurring pattern or block vacation time. Staff are notified of any new conflict.
+
+See [docs/WEB_APP.md](docs/WEB_APP.md) and [docs/FACULTY_AVAILABILITY.md](docs/FACULTY_AVAILABILITY.md).
 
 ## What's included
 
@@ -150,20 +178,26 @@ programmeos/
       faculty-mode/      Faculty tab bar        fm/   Faculty detail screens
       learner-mode/      Learner tab bar        lm/   Learner detail screens
       programme/[id]/    Programme workspace
+      faculty/, faculty-booking/   Faculty directory, availability, assignments, workload, bookings
     features/            Screens grouped by module (programmes, scheduling, finance, …)
+      availability/      Faculty availability and booking UI (mobile + shared pieces)
       shared/            Domain components reused across modules
+    desktop/             Web application: shell, navigation, component kit, desktop screens
+      screens/           Dedicated desktop workspaces (staff, programme, availability, persona)
     components/          Design system (ui, layout, sheets, forms, charts, data, feedback)
     data/
       models/            Typed conceptual data model (PostgreSQL/API-ready)
       mock/              Interconnected sample data for Emeritus Education
       store.tsx          In-memory store with named actions (future API client shape)
       selectors.ts       Derived data: readiness engine, finance, conflicts, task groups
+      availability.ts    Availability resolution, booking views, conflict detection, workload
       session.tsx        Prototype session: active experience, role, preferences
     navigation/          Role access rules and the shared tab bar
     theme/               Tokens, typography, theme provider
-    utils/               Dates and time zones, money and formatting
-  docs/ROUTES.md         Full route map
-  scripts/               Sample-data integrity check
+    utils/               Dates, DST-aware time zones (timezones.ts), money and formatting
+  docs/                  Route map, web architecture, faculty availability, simulated features
+                         and backend requirements, QA results
+  scripts/               Sample-data integrity check and availability engine tests
 ```
 
 ### Architecture notes for the next phase
@@ -175,15 +209,20 @@ programmeos/
 - **Store.** Screens read through `useDB()` and change data only through `useActions()`. Swapping
   the in-memory store for an API client (with optimistic updates and an offline queue) does not
   change any screen.
-- **Desktop.** The design tokens, data model, selectors and most domain components are
-  layout-independent and can be shared with a future Next.js desktop experience.
+- **Platforms.** Route files pick a layout with `adaptive(Mobile, Desktop)`; both variants call
+  the same selectors and actions. Screens without a dedicated desktop design render inside the
+  desktop page frame. See [docs/WEB_APP.md](docs/WEB_APP.md).
+- **Backend.** [docs/SIMULATED_AND_BACKEND.md](docs/SIMULATED_AND_BACKEND.md) lists what is
+  simulated and what a production backend must provide.
 
 ## Sample data
 
-Emeritus Education, with 10 programmes: the 8 specified, one archived and one cancelled. Also
-12 faculty, 60 learners, 5 institutional and corporate clients, 5 hotels, 5 venues, 36 tasks,
+Emeritus Education, with 12 programmes: the 8 specified, one archived, one cancelled and two
+pipeline programmes awaiting a client decision. Also 13 faculty across 12 time zones (20 recurring
+availability patterns, 5 date exceptions, 14 blocked periods, 32 bookings — 11 tentative holds,
+20 confirmed, 1 released — with 54 history entries), 60 learners, 5 institutional and corporate clients, 5 hotels, 5 venues, 36 tasks,
 27 sessions, 30 financial records (expense-side transactions plus client invoices), 17 documents,
-28 notifications, approvals, communications, activity history and workflow templates. Dates sit
+34 notifications, approvals, communications, activity history and workflow templates. Dates sit
 around 2027. Every reference resolves (`npm run validate:data`): a faculty member on a programme
 is in the faculty directory, and every hotel booking points at a real programme and a real guest.
 
@@ -193,12 +232,14 @@ is in the faculty directory, and every hotel booking points at a real programme 
   imports, payments, email and WhatsApp are not real.
 - **Changes don't persist.** They reset when the app reloads. Theme, role and preview settings do
   persist. Settings → Reset sample data restores the scenario at any time.
-- **Fixed offsets for time zones.** Conversions use offsets valid for spring 2027 instead of a
-  full time-zone database.
-- **Verification so far.** Every route (about 125 screens) was screenshotted in light and dark mode
-  in a phone-sized browser through the Expo web build, with no console errors. Ten key flows were
-  click-tested end to end. The iOS and Android bundles compile to Hermes bytecode and use only
-  Expo Go-compatible modules, but the app has not been run on a physical device or simulator from
-  this environment.
+- **Time zones.** Conversions use a rule-based engine for the 12 sample zones (EU, US and
+  Australian daylight-saving rules), not the full IANA database. Production should use one.
+- **Single device, single user.** Changes made in one browser tab or device are not shared with
+  others; there is no sync or multi-user collaboration. Notifications are generated locally.
+- **Verification so far.** See [docs/QA_RESULTS.md](docs/QA_RESULTS.md): every route was loaded at
+  1440 px and 390 px for staff, faculty and learners, and key routes at 1280 px, 768 px and in
+  dark mode, with no console errors or horizontal overflow. 16 web flows and 10 mobile flows pass,
+  as do 26 engine checks. The iOS and Android bundles compile, but the app has not been run on a
+  physical device or simulator from this environment.
 - **History before March 2027.** Some reports chart earlier months from illustrative series kept in
   `src/features/reports/data.ts`. Those rows don't link through to programme records.

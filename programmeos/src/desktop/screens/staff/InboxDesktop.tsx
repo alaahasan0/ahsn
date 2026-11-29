@@ -14,7 +14,8 @@ import { MessageScreen } from '../../../features/communications/CommsScreens';
 import { CHANNEL_META, NotificationRow } from '../../../features/communications/InboxScreen';
 import { ActivityFeed } from '../../../features/shared/Rows';
 import { RecordPane } from '../../SplitView';
-import { DButton, DPage, Hoverable, SearchInput, useEscape } from '../../ui';
+import { useLayoutMode } from '../../layout';
+import { DButton, DPage, Hoverable, SearchInput, SelectMenu, useEscape } from '../../ui';
 
 type Folder = 'all' | 'unread' | 'mentions' | 'open' | Channel | 'notifications' | 'activity';
 
@@ -31,6 +32,8 @@ export default function InboxDesktop() {
   const [q, setQ] = useState('');
   const [sel, setSel] = useState<string | null>(null);
   useEscape(!!sel, () => setSel(null));
+  // Tablet widths: folders collapse into a menu and the reading pane replaces the list.
+  const compact = useLayoutMode().tier === 'tablet';
 
   const comms = db.communications;
   const match = (c: CommunicationRef) => (folder === 'all' ? true : folder === 'unread' ? c.unread : folder === 'mentions' ? !!c.mentionsMe : folder === 'open' ? !c.resolved : c.channel === folder);
@@ -151,7 +154,8 @@ export default function InboxDesktop() {
   const messageList = (
     <View
       style={{
-        width: 400,
+        width: compact ? undefined : 400,
+        flex: compact ? 1 : undefined,
         borderRightWidth: 1,
         borderRightColor: colors.border,
         backgroundColor: colors.surface,
@@ -162,7 +166,7 @@ export default function InboxDesktop() {
           borderBottomWidth: 1,
           borderBottomColor: colors.border,
         }}>
-        <SearchInput value={q} onChange={setQ} placeholder="Search messages" width={374} />
+        <SearchInput value={q} onChange={setQ} placeholder="Search messages" width={compact ? 300 : 374} />
       </View>
       <ScrollView style={{ flex: 1 }}>
         {list.map((c) => {
@@ -318,7 +322,26 @@ export default function InboxDesktop() {
     );
 
   return (
-    <DPage title="Inbox" subtitle="Client, faculty and supplier conversations, notifications and activity in one place" scroll={false}>
+    <DPage
+      title="Inbox"
+      subtitle="Client, faculty and supplier conversations, notifications and activity in one place"
+      scroll={false}
+      below={
+        compact ? (
+          <View style={{ paddingBottom: 10 }}>
+            <SelectMenu<Folder>
+              label="Folder"
+              value={folder}
+              onChange={(v) => {
+                setFolder(v);
+                setSel(null);
+              }}
+              width={300}
+              options={folders.map((f) => ({ value: f.key, label: f.label, detail: f.count ? String(f.count) : undefined }))}
+            />
+          </View>
+        ) : undefined
+      }>
       <View
         style={{
           flex: 1,
@@ -327,13 +350,13 @@ export default function InboxDesktop() {
           borderTopColor: colors.border,
           minHeight: 0,
         }}>
-        {rail}
+        {compact ? null : rail}
         {folder === 'notifications' || folder === 'activity' ? (
           updates
         ) : (
           <>
-            {messageList}
-            {reading}
+            {compact && sel ? null : messageList}
+            {compact && !sel ? null : reading}
           </>
         )}
       </View>

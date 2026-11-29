@@ -62,8 +62,9 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
         router.navigate(results[index].href as Href);
       }
     };
-    window.addEventListener('keydown', h);
-    return () => window.removeEventListener('keydown', h);
+    // Capture phase: the focused search field handles Enter itself and can stop it bubbling.
+    window.addEventListener('keydown', h, true);
+    return () => window.removeEventListener('keydown', h, true);
   }, [visible, results, index, onClose]);
 
   let lastGroup = '';
