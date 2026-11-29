@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 
@@ -29,6 +29,7 @@ import type { MaterialStatus, MaterialVersion } from '@/data/models';
 import { facultyName, getFaculty, getProgramme, getSession, getStaff, personHue, personName } from '@/data/selectors';
 import { useSession } from '@/data/session';
 import { useActions, useDB } from '@/data/store';
+import { useRecordParam } from '@/navigation/record';
 import { fontFor, useTheme } from '@/theme';
 import { activityStamp, dueLabel, formatDate } from '@/utils/dates';
 import { fileSize } from '@/utils/format';
@@ -36,7 +37,8 @@ import { fileSize } from '@/utils/format';
 import { VersionStageTag } from './shared';
 
 export default function MaterialScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const record = useRecordParam();
+  const id = record.id;
   const db = useDB();
   const actions = useActions();
   const toast = useToast();

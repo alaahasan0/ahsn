@@ -1,1 +1,4 @@
-export { ProgrammeTasksScreen as default } from '@/features/programmes/ProgrammeSections';
+import { programmeTab } from '@/desktop/screens/programme/ProgrammeWorkspace';
+import { ProgrammeTasksScreen } from '@/features/programmes/ProgrammeSections';
+
+export default programmeTab(ProgrammeTasksScreen, 'tasks');

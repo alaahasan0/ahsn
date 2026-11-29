@@ -45,6 +45,9 @@ export function DataTable<T>({ rows, columns, rowKey, onRowPress, selectable, bu
   const { colors } = useTheme();
   const [sort, setSort] = useState(initialSort);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // Horizontal scrollers size to their content's max-content width; pin the table to the
+  // measured container width instead so flexible columns wrap and truncate as intended.
+  const [boxWidth, setBoxWidth] = useState(0);
   const sorted = useMemo(() => {
     if (!sort) return rows;
     const col = columns.find((c) => c.key === sort.key);
@@ -66,11 +69,11 @@ export function DataTable<T>({ rows, columns, rowKey, onRowPress, selectable, bu
     else n.add(k);
     return n;
   });
-  const cellStyle = (c: Column<T>) => ({ width: c.width, flex: c.width ? undefined : (c.flex ?? 1), minWidth: c.minWidth, alignItems: c.align === 'right' ? ('flex-end' as const) : c.align === 'center' ? ('center' as const) : ('flex-start' as const), paddingHorizontal: 10 });
+  const cellStyle = (c: Column<T>) => ({ width: c.width, flex: c.width ? undefined : (c.flex ?? 1), minWidth: c.minWidth, overflow: 'hidden' as const, alignItems: c.align === 'right' ? ('flex-end' as const) : c.align === 'center' ? ('center' as const) : ('flex-start' as const), paddingHorizontal: 10 });
   const pad = dense ? 7 : 10;
 
   return (
-    <View style={{ borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, overflow: 'hidden' }}>
+    <View style={{ borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, overflow: 'hidden' }} onLayout={(e) => setBoxWidth(Math.floor(e.nativeEvent.layout.width) - 2)}>
       {selectable && selRows.length ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.accentSoft, borderBottomWidth: 1, borderBottomColor: colors.border }} accessibilityRole="toolbar">
           <Text variant="label" tone="accent" style={{ flex: 1 }}>
@@ -93,7 +96,7 @@ export function DataTable<T>({ rows, columns, rowKey, onRowPress, selectable, bu
         </View>
       ) : null}
       <ScrollView horizontal contentContainerStyle={{ flexGrow: 1 }} showsHorizontalScrollIndicator>
-        <View style={{ flex: 1, minWidth: minTableWidth }}>
+        <View style={{ width: Math.max(boxWidth, minTableWidth) }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.surfaceAlt }} accessibilityRole="header">
             {selectable ? (
               <View style={{ width: 40, alignItems: 'center' }}>
@@ -155,7 +158,7 @@ export function DataTable<T>({ rows, columns, rowKey, onRowPress, selectable, bu
 /** Two-line cell: primary + secondary text. */
 export function Cell({ title, subtitle, strong = true }: { title: string; subtitle?: string; strong?: boolean }) {
   return (
-    <View style={{ minWidth: 0 }}>
+    <View style={{ minWidth: 0, alignSelf: 'stretch' }}>
       <Text variant={strong ? 'label' : 'footnote'} weight={strong ? 'semibold' : 'regular'} numberOfLines={1}>
         {title}
       </Text>

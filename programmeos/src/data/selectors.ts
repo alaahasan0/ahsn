@@ -347,8 +347,11 @@ export function programmeFinance(db: DB, programmeId: ID) {
   return { programme: p, lines, budget, committed, actual, pending, forecastCost, margin, marginPct, invoiced, received, receivable, variance, overLines, invoices };
 }
 
+/** Pipeline programmes (proposal / negotiation) are not under contract yet. */
+export const isPipeline = (p: Programme) => p.status.commercial === 'Proposal' || p.status.commercial === 'Negotiation';
+
 export function portfolioFinance(db: DB, programmeIds?: ID[]) {
-  const ps = db.programmes.filter((p) => !p.cancelled && (!programmeIds || programmeIds.includes(p.id)));
+  const ps = db.programmes.filter((p) => !p.cancelled && !isPipeline(p) && (!programmeIds || programmeIds.includes(p.id)));
   const totals = ps.map((p) => programmeFinance(db, p.id));
   const sum = (k: 'budget' | 'committed' | 'actual' | 'pending' | 'invoiced' | 'received' | 'receivable' | 'margin') => totals.reduce((s, t) => s + t[k], 0);
   const contract = ps.reduce((s, p) => s + p.contractValue, 0);

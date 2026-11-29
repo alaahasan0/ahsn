@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 
@@ -29,6 +29,7 @@ import type { Priority, Task, TaskStatus } from '@/data/models';
 import { blockedBy, byId, getProgramme, personHue, personName } from '@/data/selectors';
 import { useSession } from '@/data/session';
 import { useActions, useDB } from '@/data/store';
+import { useRecordParam } from '@/navigation/record';
 import { fontFor, makeStyles, useStyles, useTheme } from '@/theme';
 import { activityStamp, DEMO_NOW, dueLabel, formatDate } from '@/utils/dates';
 import { fileSize, newId } from '@/utils/format';
@@ -46,7 +47,8 @@ const STATUS_ICON: Record<TaskStatus, 'circle-dashed' | 'circle-dot' | 'lock' | 
 };
 
 export default function TaskDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const record = useRecordParam();
+  const id = record.id;
   const db = useDB();
   const { userId } = useSession();
   const actions = useActions();
@@ -100,7 +102,7 @@ export default function TaskDetailScreen() {
   const remove = async () => {
     const { confirmed } = await dialog.confirm({ title: 'Delete this task?', message: `“${task.title}” and its comments will be removed. This can’t be undone.`, confirmLabel: 'Delete', destructive: true, icon: 'trash-2' });
     if (!confirmed) return;
-    router.back();
+    record.close();
     setTimeout(() => {
       actions.remove('tasks', task.id);
       if (prog) actions.log(prog.id, 'status_changed', `deleted the task “${task.title}”`);
@@ -112,7 +114,8 @@ export default function TaskDetailScreen() {
     const { id: _id, history: _h, comments: _c, ...rest } = task;
     const nid = actions.createTask({ ...rest, title: `${task.title} (copy)`, status: 'To Do', completedOn: undefined });
     toast.show({ message: 'Task duplicated', icon: 'copy' });
-    router.replace(`/task/${nid}`);
+    if (record.select) record.select(nid);
+    else router.replace(`/task/${nid}`);
   };
 
   const attachable = db.documents.filter((d) => (d.programmeId === task.programmeId || !d.programmeId) && !task.attachmentIds.includes(d.id));

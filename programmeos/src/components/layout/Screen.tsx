@@ -55,26 +55,31 @@ export function Screen(props: ScreenProps) {
 
 function DesktopScreen({ title, eyebrow, subtitle, back, onBack, headerRight, headerBelow, sticky, children, scroll = true, padded = true, footer, contentStyle, background = 'canvas' }: ScreenProps) {
   const { colors } = useTheme();
-  const { compactHeader } = useDesktopChrome();
+  const { compactHeader, hideEyebrow, onClose: closePane } = useDesktopChrome();
   const goBack = () => {
+    if (closePane) return closePane();
     if (onBack) return onBack();
     if (router.canGoBack()) router.back();
     else router.replace('/');
   };
-  const showBack = back === 'close' || back === true || (back === undefined && !compactHeader);
+  const showBack = !!closePane || back === 'close' || back === true || (back === undefined && !compactHeader);
+  const closeIcon = !!closePane || back === 'close';
+  const shownEyebrow = hideEyebrow ? undefined : eyebrow;
+  // Inside a workspace (programme tabs, split panes) content aligns with the workspace header.
+  const frame = compactHeader ? ({ maxWidth: 1120, width: '100%', alignSelf: 'flex-start' } as const) : ({ maxWidth: 1040, width: '100%', alignSelf: 'center' } as const);
   const bg = background === 'surface' ? colors.surface : colors.background;
   const header = (
-    <View style={{ paddingHorizontal: 28, paddingTop: compactHeader ? 14 : 18, paddingBottom: 6, gap: 10, maxWidth: 1040, width: '100%', alignSelf: 'center' }}>
+    <View style={{ paddingHorizontal: 28, paddingTop: compactHeader ? 14 : 18, paddingBottom: 6, gap: 10, ...frame }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
         {showBack ? (
-          <Touchable onPress={goBack} accessibilityLabel={back === 'close' ? 'Close' : 'Back'} style={{ width: 32, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, marginTop: eyebrow ? 12 : 2 }} hitSlop={6}>
-            <Icon name={back === 'close' ? 'x' : 'arrow-left'} size={16} tone="secondary" strokeWidth={2.2} />
+          <Touchable onPress={goBack} accessibilityLabel={closeIcon ? 'Close' : 'Back'} style={{ width: 32, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, marginTop: shownEyebrow ? 12 : 2 }} hitSlop={6}>
+            <Icon name={closeIcon ? 'x' : 'arrow-left'} size={16} tone="secondary" strokeWidth={2.2} />
           </Touchable>
         ) : null}
         <View style={{ flex: 1, minWidth: 0 }}>
-          {eyebrow ? (
+          {shownEyebrow ? (
             <Text variant="overline" tone="tertiary" numberOfLines={1} style={{ marginBottom: 2 }}>
-              {eyebrow}
+              {shownEyebrow}
             </Text>
           ) : null}
           <Text variant={compactHeader ? 'title2' : 'title1'} accessibilityRole="header" numberOfLines={2}>
@@ -92,7 +97,7 @@ function DesktopScreen({ title, eyebrow, subtitle, back, onBack, headerRight, he
       {sticky ? <View>{sticky}</View> : null}
     </View>
   );
-  const body = <View style={[{ maxWidth: 1040, width: '100%', alignSelf: 'center' }, padded && { paddingHorizontal: 28 }, { paddingTop: 8, paddingBottom: 40 }, contentStyle]}>{children}</View>;
+  const body = <View style={[frame, padded && { paddingHorizontal: 28 }, { paddingTop: 8, paddingBottom: 40 }, contentStyle]}>{children}</View>;
   return (
     <View style={{ flex: 1, backgroundColor: bg }}>
       {scroll ? (
@@ -103,12 +108,12 @@ function DesktopScreen({ title, eyebrow, subtitle, back, onBack, headerRight, he
       ) : (
         <View style={{ flex: 1 }}>
           {header}
-          <View style={[{ flex: 1, maxWidth: 1040, width: '100%', alignSelf: 'center' }, padded && { paddingHorizontal: 28 }, contentStyle]}>{children}</View>
+          <View style={[{ flex: 1 }, frame, padded && { paddingHorizontal: 28 }, contentStyle]}>{children}</View>
         </View>
       )}
       {footer ? (
         <View style={{ borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface }}>
-          <View style={{ flexDirection: 'row', paddingHorizontal: 28, paddingVertical: 12, maxWidth: 1040, width: '100%', alignSelf: 'center', justifyContent: 'flex-end' }}>
+          <View style={{ flexDirection: 'row', paddingHorizontal: 28, paddingVertical: 12, ...frame, justifyContent: 'flex-end' }}>
             <View style={{ flexDirection: 'row', gap: 10, width: 520, maxWidth: '100%' }}>{footer}</View>
           </View>
         </View>

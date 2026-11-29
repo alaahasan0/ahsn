@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -31,13 +31,15 @@ import type { Session } from '@/data/models';
 import { byId, conflictsForSession, facultyAvailability, facultyName, getFaculty, getProgramme, getStaff, getVenue } from '@/data/selectors';
 import { useSession } from '@/data/session';
 import { useActions, useDB } from '@/data/store';
+import { useRecordParam } from '@/navigation/record';
 import { makeStyles, useStyles, useTheme } from '@/theme';
 import { convertZone, durationMinutesLabel, formatDateLong, formatRange, minutesOf, timeFromMinutes, TIMEZONES, tzOffsetLabel } from '@/utils/dates';
 
 import { DELIVERY_ICON, SESSION_KIND_ICON } from '../shared/helpers';
 
 export default function SessionDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const record = useRecordParam();
+  const id = record.id;
   const db = useDB();
   const actions = useActions();
   const toast = useToast();

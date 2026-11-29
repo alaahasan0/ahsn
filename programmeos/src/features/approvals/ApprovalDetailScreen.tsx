@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -6,6 +6,7 @@ import { Avatar, Banner, Button, Card, EmptyState, Icon, IconButton, IconTile, K
 import { byId, getProgramme, personHue, personName, programmeFinance, readinessFor } from '@/data/selectors';
 import { useSession } from '@/data/session';
 import { useActions, useDB } from '@/data/store';
+import { useRecordParam } from '@/navigation/record';
 import { useTheme } from '@/theme';
 import { DEMO_NOW, activityStamp, dueLabel, formatDate } from '@/utils/dates';
 import { money, moneyCompact } from '@/utils/format';
@@ -16,7 +17,8 @@ import { APPROVAL_ICON, canDecide, useApprovalDecision } from './components';
 type Comment = { id: string; authorId: string; date: string; text: string };
 
 export default function ApprovalDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const record = useRecordParam();
+  const id = record.id;
   const db = useDB();
   const actions = useActions();
   const toast = useToast();

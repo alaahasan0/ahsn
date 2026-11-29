@@ -35,9 +35,13 @@ export type DesktopChrome = {
   inShell: boolean;
   /** Inside a workspace that already shows the page title (e.g. programme tabs). */
   compactHeader: boolean;
+  /** Hide the eyebrow line (the workspace header already names the record). */
+  hideEyebrow: boolean;
+  /** Embedded in a split view or side panel: the header shows a close button that calls this. */
+  onClose?: () => void;
 };
 
-const DesktopContext = createContext<DesktopChrome>({ inShell: false, compactHeader: false });
+const DesktopContext = createContext<DesktopChrome>({ inShell: false, compactHeader: false, hideEyebrow: false });
 
 export function DesktopChromeProvider({ value, children }: { value: Partial<DesktopChrome>; children: ReactNode }) {
   const parent = useContext(DesktopContext);

@@ -1,17 +1,18 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Banner, Button, Card, EmptyState, HeaderActions, IconButton, KeyValue, ListGroup, ListRow, Screen, Section, Sheet, Stat, StatGrid, StatusPill, Text, TextField, useToast } from '@/components';
 import { getLearner, getProgramme, learnerName } from '@/data/selectors';
 import { useActions, useDB } from '@/data/store';
+import { useRecordParam } from '@/navigation/record';
 import { formatDate, formatRange } from '@/utils/dates';
 
 import { ProfileHeader } from '../people/ProfileHeader';
 
 /** A person, independent of any single programme. Enrolments are listed separately. */
 export default function LearnerProfileScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id } = useRecordParam();
   const db = useDB();
   const actions = useActions();
   const toast = useToast();

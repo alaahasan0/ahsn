@@ -1,16 +1,18 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
 import { ActionSheet, Button, Card, DocumentPage, EmptyState, HeaderActions, Icon, IconButton, KeyValue, ListGroup, ListRow, Screen, Section, SelectSheet, StatusPill, Tag, Text, useDialog, useToast } from '@/components';
 import { facultyName, getClient, getFaculty, getProgramme, personName } from '@/data/selectors';
 import { useActions, useDB } from '@/data/store';
+import { useRecordParam } from '@/navigation/record';
 import { useTheme } from '@/theme';
 import { DEMO_TODAY, formatDate } from '@/utils/dates';
 import { fileSize } from '@/utils/format';
 
 export default function DocumentScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const record = useRecordParam();
+  const id = record.id;
   const db = useDB();
   const actions = useActions();
   const toast = useToast();
@@ -46,7 +48,7 @@ export default function DocumentScreen() {
     if (confirmed) {
       actions.remove('documents', d.id);
       toast.show({ message: 'Document deleted', detail: d.title, icon: 'trash-2', tone: 'neutral' });
-      router.back();
+      record.close();
     }
   };
 

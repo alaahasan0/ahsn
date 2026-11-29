@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -7,6 +7,7 @@ import type { ClientContact, ClientRequest } from '@/data/models';
 import { getStaff, programmePhase } from '@/data/selectors';
 import { useSession } from '@/data/session';
 import { useActions, useDB } from '@/data/store';
+import { useRecordParam } from '@/navigation/record';
 import { canSeeFinancials } from '@/navigation/access';
 import { makeStyles, useStyles } from '@/theme';
 import { formatDate, formatRange, inboxStamp } from '@/utils/dates';
@@ -21,7 +22,7 @@ type Tab = 'overview' | 'contacts' | 'contracts' | 'programmes' | 'requests' | '
 const CHANNEL_ICON = { Email: 'mail', WhatsApp: 'message-circle', Internal: 'at-sign', Discussion: 'message-square', 'Call Note': 'phone' } as const;
 
 export default function ClientScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id } = useRecordParam();
   const db = useDB();
   const actions = useActions();
   const toast = useToast();

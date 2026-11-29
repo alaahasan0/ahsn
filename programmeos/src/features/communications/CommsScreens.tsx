@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
@@ -28,6 +28,7 @@ import {
 import type { NotificationCategory } from '@/data/models';
 import { getProgramme, personHue, personName } from '@/data/selectors';
 import { useActions, useDB } from '@/data/store';
+import { useRecordParam } from '@/navigation/record';
 import { activityStamp, addDays, DEMO_TODAY } from '@/utils/dates';
 
 import { NOTIFICATION_ICON } from '../shared/helpers';
@@ -37,7 +38,8 @@ import { CHANNEL_META, NotificationRow } from './InboxScreen';
 // ─── Message / communication reference detail ─────────────────────────────────
 
 export function MessageScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const record = useRecordParam();
+  const id = record.id;
   const db = useDB();
   const actions = useActions();
   const toast = useToast();

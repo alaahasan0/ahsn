@@ -257,6 +257,12 @@ import Palette from 'lucide-react-native/icons/palette';
 import Type from 'lucide-react-native/icons/type';
 import Text from 'lucide-react-native/icons/text';
 import TypeOutline from 'lucide-react-native/icons/type-outline';
+import Table from 'lucide-react-native/icons/table';
+import Loader from 'lucide-react-native/icons/loader';
+import OctagonAlert from 'lucide-react-native/icons/octagon-alert';
+import PanelRight from 'lucide-react-native/icons/panel-right';
+import CheckCheck from 'lucide-react-native/icons/check-check';
+import Utensils from 'lucide-react-native/icons/utensils';
 
 export const iconRegistry = {
   'house': House,
@@ -514,6 +520,12 @@ export const iconRegistry = {
   'type': Type,
   'text': Text,
   'type-outline': TypeOutline,
+  'table': Table,
+  'loader': Loader,
+  'octagon-alert': OctagonAlert,
+  'panel-right': PanelRight,
+  'check-check': CheckCheck,
+  'utensils': Utensils,
 } satisfies Record<string, ComponentType<LucideProps>>;
 
 export type IconName = keyof typeof iconRegistry;

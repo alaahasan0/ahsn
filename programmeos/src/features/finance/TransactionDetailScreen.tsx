@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { Banner, Button, Card, EmptyState, IconButton, KeyValue, Screen, Section, Timeline, useDialog, useToast, type TimelineStep } from '@/components';
@@ -6,6 +6,7 @@ import type { Transaction } from '@/data/models';
 import { byId, getProgramme, personName } from '@/data/selectors';
 import { useSession } from '@/data/session';
 import { useActions, useDB } from '@/data/store';
+import { useRecordParam } from '@/navigation/record';
 import { formatDate, formatDateLong, dueLabel } from '@/utils/dates';
 import { money } from '@/utils/format';
 
@@ -43,7 +44,8 @@ function steps(tx: Transaction, approverName: string): TimelineStep[] {
 }
 
 export default function TransactionDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const record = useRecordParam();
+  const id = record.id;
   const db = useDB();
   const actions = useActions();
   const dialog = useDialog();
