@@ -12,6 +12,17 @@ is uploaded. The only outbound requests are the optional lookups listed under
 (derived by rules, so it can be wrong) or *unavailable* (with the reason and what
 would unlock it). NetIntel never fills gaps with guesses dressed up as data.
 
+## Screenshots
+
+Captured from a cloud test machine on a wired connection (not a home network), which
+is why Wi-Fi and router details show as *unavailable* and there are only two devices.
+
+| | |
+|---|---|
+| ![Overview](docs/screenshots/1-overview.png) | ![Devices](docs/screenshots/2-devices.png) |
+| ![Device profile](docs/screenshots/3-device-profile.png) | ![Internet performance](docs/screenshots/5-internet-performance.png) |
+| ![Security](docs/screenshots/6-security.png) | ![Router](docs/screenshots/7-router.png) |
+
 ## Quick start
 
 Python 3.10+ on macOS, Linux or Windows.
