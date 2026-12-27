@@ -16,18 +16,17 @@ import { applyTheme } from './ui/theme.js';
 import { renderSetup } from './ui/screens/setup.js';
 import { renderHome } from './ui/screens/home.js';
 import { renderMore } from './ui/screens/more.js';
+import { renderLedger } from './ui/screens/ledger.js';
+import { renderMonths } from './ui/screens/months.js';
+import { openPaymentForm } from './ui/forms/payment.js';
+import { exportBackupFile, restoreBackupFile, exportExcel, exportFullPdf } from './export/actions.js';
 
-export const APP_VERSION = '0.4.0';
-
-const placeholder = (title, text) => () => frag(html`
-  <h1 class="title-large">${title}</h1>
-  <div class="placeholder">${text}</div>
-`);
+export const APP_VERSION = '1.0.0';
 
 const routes = {
   home: renderHome,
-  ledger: placeholder('Ledger', 'Transaction history, payment entry and balance adjustments arrive in Phase 4.'),
-  months: placeholder('Months', 'Monthly statements arrive in Phase 5.'),
+  ledger: renderLedger,
+  months: renderMonths,
   more: () => renderMore({ version: APP_VERSION }),
 };
 
@@ -68,6 +67,7 @@ function render({ animate = false, keepScroll = true } = {}) {
   });
 
   const y = window.scrollY;
+  view.classList.toggle('is-wide', route === 'months' || route === 'ledger');
   view.replaceChildren(routes[route]());
   if (animate || changed) {
     view.classList.remove('enter');
@@ -83,6 +83,23 @@ tabs.forEach((t) => t.addEventListener('click', () => {
 }));
 window.addEventListener('hashchange', () => render({ keepScroll: false }));
 store.subscribe(() => render());
+
+/* Commands from the Mac app's menu bar (see macos/Sources/main.swift). */
+window.salaryCommand = (name) => {
+  if (!store.isConfigured()) return;
+  const commands = {
+    newPayment: () => { if (!store.isDemo()) openPaymentForm(); },
+    exportBackup: exportBackupFile,
+    restoreBackup: restoreBackupFile,
+    exportExcel,
+    exportPdf: () => exportFullPdf(),
+    overview: () => { location.hash = 'home'; },
+    ledger: () => { location.hash = 'ledger'; },
+    months: () => { location.hash = 'months'; },
+    more: () => { location.hash = 'more'; },
+  };
+  commands[name]?.();
+};
 
 /* ---------- Boot ---------- */
 

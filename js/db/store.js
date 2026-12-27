@@ -164,7 +164,7 @@ export const listPayments = () => listAll('payments');
 
 /**
  * Save a payment. Shape:
- * { id?, date, totalCents, smartOfficeCents, classSolutionCents, reference?, notes? }
+ * { id?, date, totalCents, smartOfficeCents, classSolutionCents, unspecifiedCents?, reference?, notes? }
  */
 export function savePayment(p) {
   return putRecord('payments', 'payment', {
@@ -173,6 +173,7 @@ export function savePayment(p) {
     totalCents: p.totalCents,
     smartOfficeCents: p.smartOfficeCents,
     classSolutionCents: p.classSolutionCents,
+    unspecifiedCents: p.unspecifiedCents || 0,
     reference: (p.reference || '').trim(),
     notes: (p.notes || '').trim(),
     createdAt: p.createdAt,
@@ -255,6 +256,8 @@ export function checkBackup(backup) {
     (d.payments || []).forEach((p, i) => {
       if (!p.id || !p.date || !ints(p.totalCents) || !ints(p.smartOfficeCents) || !ints(p.classSolutionCents)) {
         errors.push(`Payment ${i + 1} is incomplete.`);
+      } else if (p.smartOfficeCents + p.classSolutionCents + (p.unspecifiedCents || 0) !== p.totalCents) {
+        errors.push(`Payment ${i + 1} (${p.date}): company amounts do not add up to the total.`);
       }
     });
     (d.adjustments || []).forEach((a, i) => {

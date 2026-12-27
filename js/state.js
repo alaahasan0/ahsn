@@ -46,6 +46,8 @@ export function setAsOf(date) {
 
 export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 function notify() { listeners.forEach((fn) => fn(getState())); }
+/** Re-render the current screen (e.g. after a filter changes). */
+export const refreshView = () => notify();
 
 /* ---------- data file (Mac app) ---------- */
 
@@ -114,6 +116,15 @@ export async function deletePayment(id) { guardDemo(); await db.deletePayment(id
 export async function saveAdjustment(a) { guardDemo(); const r = await db.saveAdjustment(a); await reload(); return r; }
 export async function deleteAdjustment(id) { guardDemo(); await db.deleteAdjustment(id); await reload(); }
 export async function eraseAll() { guardDemo(); await db.resetAll(); asOfOverride = null; await reload(); }
+/** Replace all data with a backup's contents (after the caller has confirmed). */
+export async function restore(backup) { guardDemo(); await db.restoreBackup(backup); asOfOverride = null; await reload(); }
+/** Everything, in backup-file form. */
+export async function backup() {
+  if (demo) return { format: db.BACKUP_FORMAT, version: db.BACKUP_VERSION, exportedAt: new Date().toISOString(), data: { ...demo, audit: [] } };
+  return db.exportBackup();
+}
+export const checkBackup = (b) => db.checkBackup(b);
+export const listAudit = () => (demo ? Promise.resolve([]) : db.listAudit());
 
 /* ---------- demo mode ---------- */
 

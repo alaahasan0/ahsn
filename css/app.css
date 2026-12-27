@@ -661,3 +661,114 @@ html.mac-app .tab, html.mac-app .row-button, html.mac-app .btn { -webkit-user-se
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* =========================================================
+   Phase 4–6 — ledger, entry forms, statements, reports
+   ========================================================= */
+
+.page-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 4px 0 20px; }
+.page-header .title-large { margin: 0; }
+.page-actions, .topbar-actions { display: flex; align-items: center; gap: 8px; }
+.btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.btn-small { min-height: 36px; padding: 0 14px; border-radius: 999px; font-size: 15px; gap: 4px; }
+.btn-secondary { background: var(--fill); color: var(--accent); }
+.btn:disabled { opacity: 0.4; pointer-events: none; }
+.btn-destructive-plain { background: transparent; color: var(--negative); font-weight: 500; margin-top: 8px; }
+.button-row { display: flex; gap: 10px; margin: 8px 0 8px; }
+.button-row .btn { flex: 1; }
+
+.group-label-link { display: flex; align-items: center; justify-content: space-between; }
+.group-label-link .link-btn { text-transform: none; letter-spacing: 0; }
+.link-btn.small { padding: 3px 10px; font-size: 13px; text-decoration: none; }
+.link-btn.danger { color: var(--negative); }
+.share-unspecified { background: var(--text-3); }
+.placeholder.small { padding: 16px 12px 28px; }
+.sheet-intro { color: var(--text-2); font-size: 15px; margin: 4px 4px 20px; line-height: 1.45; }
+
+/* ---------- Filters ---------- */
+.filters { margin: 0 0 20px; display: flex; flex-direction: column; gap: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { position: relative; }
+.chip input { position: absolute; opacity: 0; pointer-events: none; }
+.chip span {
+  display: inline-block; padding: 6px 14px; border-radius: 999px;
+  background: var(--fill); color: var(--text); font-size: 14px; font-weight: 500;
+  transition: background 0.15s var(--ease), color 0.15s var(--ease);
+}
+.chip input:checked + span { background: var(--text); color: var(--bg); }
+.chip input:focus-visible + span, .segmented input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.select {
+  -webkit-appearance: none; appearance: none;
+  border: 0; border-radius: 10px;
+  background: var(--surface); box-shadow: var(--shadow);
+  color: var(--text); font-size: 14px;
+  padding: 8px 12px; min-height: 36px;
+}
+:root[data-theme="dark"] .select { background: var(--surface); }
+select.select { padding-right: 28px; background-image: linear-gradient(45deg, transparent 50%, var(--text-3) 50%), linear-gradient(135deg, var(--text-3) 50%, transparent 50%); background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+.date-filter { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); }
+.search { flex: 1; min-width: 180px; }
+.seg-inline { width: auto; min-width: 220px; }
+
+.summary-strip {
+  display: flex; flex-wrap: wrap; gap: 4px 24px;
+  margin: 0 4px 24px;
+}
+.summary-strip > div { display: flex; flex-direction: column; }
+.summary-strip .figure { font-size: 17px; font-weight: 600; }
+
+/* ---------- Entry forms ---------- */
+.input-text { width: 60%; }
+.field-area { padding: 10px 16px; }
+.input-area { width: 100%; text-align: left; resize: vertical; font: inherit; font-size: 16px; line-height: 1.4; }
+.row.notes { white-space: pre-wrap; color: var(--text); line-height: 1.45; }
+.entry-form .segmented { grid-auto-flow: column; }
+.entry-form .segmented span { font-size: 13px; padding: 6px 2px; }
+
+.impact { background: var(--fill); border-radius: var(--radius-sm); padding: 4px 14px; margin: 0 0 16px; }
+.impact:empty { display: none; }
+.impact-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 15px; color: var(--text-2); }
+.impact-row .figure { color: var(--text); }
+.impact-total { border-top: 0.5px solid var(--separator); color: var(--text); font-weight: 600; }
+.impact-note { font-size: 13px; color: var(--positive); margin: 0 0 10px; }
+
+/* ---------- Statements table ---------- */
+.table { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; margin: 0 0 16px; }
+.tr {
+  display: grid; align-items: center; gap: 8px;
+  width: 100%; border: 0; background: none; text-align: right;
+  padding: 12px 16px; font-size: 15px; color: var(--text); position: relative;
+}
+.table-monthly .tr { grid-template-columns: 1.5fr repeat(5, 1fr); }
+.table-cumulative .tr { grid-template-columns: 1.5fr repeat(4, 1fr); }
+.tr + .tr::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: 0.5px solid var(--separator); }
+.tr.th { font-size: 12px; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.02em; padding-top: 10px; padding-bottom: 10px; background: var(--surface-2); }
+.tr > span:first-child { text-align: left; }
+button.tr:active { background: var(--fill); }
+.td-strong { font-weight: 700; }
+.td-month .pill { font-size: 11px; padding: 1px 7px; margin-left: 4px; vertical-align: 1px; }
+.tr .figure { font-variant-numeric: tabular-nums; }
+
+/* Narrow screens: each statement row becomes a small card. */
+@media (max-width: 700px) {
+  .tr.th { display: none; }
+  .table-monthly .tr, .table-cumulative .tr { grid-template-columns: 1fr; row-gap: 3px; }
+  .tr > span:first-child { grid-column: 1 / -1; font-weight: 600; }
+  .tr > span[data-label] { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+  .tr > span[data-label]::before { content: attr(data-label); color: var(--text-3); font-weight: 400; }
+}
+
+@media (hover: hover) {
+  button.tr:hover, .row-button:hover:not(:disabled) { background: var(--fill); }
+  .chip span:hover { opacity: 0.85; }
+}
+
+@media (min-width: 860px) {
+  .view.is-wide { max-width: calc(var(--sidebar-w) + 980px); }
+}
+
+.row .label.accent, .label.accent { color: var(--accent); }
+
+/* `hidden` must win over display rules such as .row { display: flex } */
+[hidden] { display: none !important; }

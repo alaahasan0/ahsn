@@ -262,6 +262,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         out.fileOpening = back.data.config.openingBalanceCents;
         out.ui = !!document.querySelector('#setup-form, #hero-figure');
         out.macClass = document.documentElement.classList.contains('mac-app');
+        const { fullStatementPdf } = await import('./js/export/statements.js');
+        const { workbook } = await import('./js/export/actions.js');
+        const pdf = fullStatementPdf(s, '2026-12-31', '2026-12-31');
+        out.pdf = String.fromCharCode(...pdf.slice(0, 5)) === '%PDF-' && pdf.length > 2000;
+        const xlsx = workbook(s, '2026-12-31');
+        out.xlsx = xlsx[0] === 0x50 && xlsx[1] === 0x4b && xlsx.length > 2000;
         return JSON.stringify(out);
         """
         // Give the app a moment to boot before testing.
@@ -275,6 +281,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                     ok = text.contains("\"scenarioD\":110000") && text.contains("\"idbOpening\":12345")
                         && text.contains("\"fileOpening\":12345") && text.contains("\"isMacApp\":true")
                         && text.contains("\"ui\":true") && text.contains("\"macClass\":true")
+                        && text.contains("\"pdf\":true") && text.contains("\"xlsx\":true")
                 case .failure(let error):
                     print("SELFTEST ERROR \(error)")
                 }
@@ -314,8 +321,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         editItem.submenu = edit
 
+        // File menu: commands handled by the web app (window.salaryCommand).
+        let fileItem = NSMenuItem(); main.addItem(fileItem)
+        let file = NSMenu(title: "File")
+        func command(_ title: String, _ name: String, _ key: String, _ mods: NSEvent.ModifierFlags = [.command]) {
+            let item = file.addItem(withTitle: title, action: #selector(runCommand(_:)), keyEquivalent: key)
+            item.keyEquivalentModifierMask = mods
+            item.representedObject = name
+            item.target = self
+        }
+        command("New Payment…", "newPayment", "n")
+        file.addItem(.separator())
+        command("Export Statement of Account (PDF)…", "exportPdf", "p", [.command, .shift])
+        command("Export Workbook (Excel)…", "exportExcel", "e", [.command, .shift])
+        file.addItem(.separator())
+        command("Export Backup…", "exportBackup", "s", [.command, .shift])
+        command("Restore from Backup…", "restoreBackup", "")
+        file.addItem(.separator())
+        file.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        fileItem.submenu = file
+
         let viewItem = NSMenuItem(); main.addItem(viewItem)
         let view = NSMenu(title: "View")
+        for (i, (title, name)) in [("Overview", "overview"), ("Ledger", "ledger"), ("Months", "months"), ("More", "more")].enumerated() {
+            let item = view.addItem(withTitle: title, action: #selector(runCommand(_:)), keyEquivalent: "\(i + 1)")
+            item.representedObject = name
+            item.target = self
+        }
+        view.addItem(.separator())
         view.addItem(withTitle: "Reload", action: #selector(reload), keyEquivalent: "r").target = self
         view.addItem(.separator())
         let fullScreen = view.addItem(withTitle: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
@@ -326,7 +359,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         let windowMenu = NSMenu(title: "Window")
         windowMenu.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
         windowMenu.addItem(withTitle: "Zoom", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
-        windowMenu.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         windowItem.submenu = windowMenu
         NSApp.windowsMenu = windowMenu
 
@@ -334,6 +366,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     @objc func reload() { webView.reload() }
+
+    @objc func runCommand(_ sender: NSMenuItem) {
+        guard let name = sender.representedObject as? String else { return }
+        webView.evaluateJavaScript("window.salaryCommand && window.salaryCommand('\(name)')", completionHandler: nil)
+    }
 }
 
 let app = NSApplication.shared

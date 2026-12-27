@@ -20,7 +20,17 @@ import {
 export const COMPANIES = Object.freeze({
   smartOffice: 'Smart Office',
   classSolution: 'The Class Solution',
+  unspecified: 'Company not recorded',
 });
+
+/** Payment field holding each company's share of a transfer. */
+export const COMPANY_FIELDS = Object.freeze({
+  smartOffice: 'smartOfficeCents',
+  classSolution: 'classSolutionCents',
+  unspecified: 'unspecifiedCents',
+});
+
+const unspec = (p) => p.unspecifiedCents || 0;
 
 export const ENTRY_TYPES = Object.freeze({
   opening: 'Opening balance',
@@ -70,9 +80,12 @@ export function validatePayment(p, config) {
     if (!Number.isSafeInteger(p?.[key])) errors.push(`${label} must be a valid amount.`);
     else if (p[key] < 0) errors.push(`${label} cannot be negative.`);
   }
+  if (p?.unspecifiedCents !== undefined && (!Number.isSafeInteger(p.unspecifiedCents) || p.unspecifiedCents < 0)) {
+    errors.push('The amount with no company recorded must be a valid, non-negative amount.');
+  }
   if (errors.length) return errors;
   if (p.totalCents === 0) errors.push('Total amount must be greater than zero.');
-  if (p.smartOfficeCents + p.classSolutionCents !== p.totalCents) {
+  if (p.smartOfficeCents + p.classSolutionCents + unspec(p) !== p.totalCents) {
     errors.push('Company amounts must add up to the total amount.');
   }
   return errors;
@@ -175,6 +188,7 @@ export function buildLedger(state, asOf) {
       effectCents: -p.totalCents,
       smartOfficeCents: p.smartOfficeCents,
       classSolutionCents: p.classSolutionCents,
+      unspecifiedCents: unspec(p),
       reference: p.reference || '',
       notes: p.notes || '',
       createdAt: p.createdAt,
@@ -246,6 +260,7 @@ function summarise(entries) {
     byCompany: {
       smartOffice: sumCents(payments.map((e) => e.smartOfficeCents)),
       classSolution: sumCents(payments.map((e) => e.classSolutionCents)),
+      unspecified: sumCents(payments.map((e) => e.unspecifiedCents || 0)),
     },
   };
 }
@@ -287,6 +302,7 @@ export function monthlyStatements(state, throughDate, today = throughDate) {
       paymentCount: t.paymentCount,
       smartOfficeCents: t.byCompany.smartOffice,
       classSolutionCents: t.byCompany.classSolution,
+      unspecifiedCents: t.byCompany.unspecified,
       adjustmentsCents: t.adjustmentsCents,
       closingCents: closing,
       isComplete: monthEnd(month) <= today,
@@ -301,13 +317,14 @@ export function monthlyStatements(state, throughDate, today = throughDate) {
  * Cumulative view: running totals at the end of each month.
  */
 export function cumulativeStatements(state, throughDate, today = throughDate) {
-  let accrued = 0, paid = 0, adj = 0, so = 0, cs = 0;
+  let accrued = 0, paid = 0, adj = 0, so = 0, cs = 0, un = 0;
   return monthlyStatements(state, throughDate, today).map((m) => {
     accrued += m.salaryCents;
     paid += m.paymentsCents;
     adj += m.adjustmentsCents;
     so += m.smartOfficeCents;
     cs += m.classSolutionCents;
+    un += m.unspecifiedCents;
     return {
       month: m.month,
       dueDate: m.dueDate,
@@ -316,6 +333,7 @@ export function cumulativeStatements(state, throughDate, today = throughDate) {
       cumulativeAdjustmentsCents: adj,
       cumulativeSmartOfficeCents: so,
       cumulativeClassSolutionCents: cs,
+      cumulativeUnspecifiedCents: un,
       closingCents: m.closingCents,
       isComplete: m.isComplete,
     };
@@ -328,9 +346,10 @@ export function cumulativeStatements(state, throughDate, today = throughDate) {
 
 /** Payments received through one company, newest first, up to `asOf`. */
 export function companyHistory(state, company, asOf) {
-  const key = company === 'smartOffice' ? 'smartOfficeCents' : 'classSolutionCents';
+  const key = COMPANY_FIELDS[company];
+  if (!key) throw new Error(`Unknown company ${company}`);
   const rows = (state.payments || [])
-    .filter((p) => p.date <= asOf && p[key] > 0)
+    .filter((p) => p.date <= asOf && (p[key] || 0) > 0)
     .map((p) => ({ id: p.id, date: p.date, amountCents: p[key], totalCents: p.totalCents, reference: p.reference || '', notes: p.notes || '' }))
     .sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1));
   return { company, label: COMPANIES[company], totalCents: sumCents(rows.map((r) => r.amountCents)), rows };
@@ -356,4 +375,85 @@ export function currentMonthSummary(state, today) {
     openingCents: before ? positionAsOf(state, before).balanceCents : state.config.openingBalanceCents,
     balanceCents: positionAsOf(state, today).balanceCents,
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Company totals by year                                              */
+/* ------------------------------------------------------------------ */
+
+/** Totals received per company for each calendar year, oldest first, up to `asOf`. */
+export function companyByYear(state, asOf) {
+  const years = new Map();
+  for (const p of state.payments || []) {
+    if (p.date > asOf) continue;
+    const y = p.date.slice(0, 4);
+    const row = years.get(y) || { year: y, smartOfficeCents: 0, classSolutionCents: 0, unspecifiedCents: 0, totalCents: 0, count: 0 };
+    row.smartOfficeCents += p.smartOfficeCents;
+    row.classSolutionCents += p.classSolutionCents;
+    row.unspecifiedCents += unspec(p);
+    row.totalCents += p.totalCents;
+    row.count += 1;
+    years.set(y, row);
+  }
+  return [...years.values()].sort((a, b) => (a.year < b.year ? -1 : 1));
+}
+
+/* ------------------------------------------------------------------ */
+/* Ledger filters                                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Filter ledger entries (from buildLedger). Every criterion is optional:
+ *   from, to   "YYYY-MM-DD" inclusive
+ *   year       "YYYY"
+ *   month      "MM" (any year) or "YYYY-MM"
+ *   types      array of 'opening' | 'salary' | 'payment' | 'adjustment'
+ *   company    'smartOffice' | 'classSolution' | 'unspecified'
+ *              (keeps only payments with a share for that company)
+ *   text       matches reference, notes or adjustment reason (case ignored)
+ * Running balances on the entries are untouched, so each still shows its
+ * true impact on the cumulative outstanding balance.
+ */
+export function filterLedger(entries, f = {}) {
+  const text = (f.text || '').trim().toLowerCase();
+  const field = f.company ? COMPANY_FIELDS[f.company] : null;
+  return entries.filter((e) => {
+    if (f.from && e.date < f.from) return false;
+    if (f.to && e.date > f.to) return false;
+    if (f.year && e.date.slice(0, 4) !== f.year) return false;
+    if (f.month) {
+      if (f.month.length === 2 ? e.date.slice(5, 7) !== f.month : e.date.slice(0, 7) !== f.month) return false;
+    }
+    if (f.types?.length && !f.types.includes(e.type)) return false;
+    if (field && !(e.type === 'payment' && (e[field] || 0) > 0)) return false;
+    if (text) {
+      const hay = `${e.reference || ''} ${e.notes || ''} ${e.reason || ''}`.toLowerCase();
+      if (!hay.includes(text)) return false;
+    }
+    return true;
+  });
+}
+
+/** Totals of a list of ledger entries (e.g. a filtered view). */
+export function ledgerTotals(entries) {
+  const payments = entries.filter((e) => e.type === 'payment');
+  return {
+    count: entries.length,
+    salaryCents: sumCents(entries.filter((e) => e.type === 'salary').map((e) => e.amountCents)),
+    paidCents: sumCents(payments.map((e) => e.amountCents)),
+    adjustmentsCents: sumCents(entries.filter((e) => e.type === 'adjustment').map((e) => e.amountCents)),
+    smartOfficeCents: sumCents(payments.map((e) => e.smartOfficeCents)),
+    classSolutionCents: sumCents(payments.map((e) => e.classSolutionCents)),
+    unspecifiedCents: sumCents(payments.map((e) => e.unspecifiedCents || 0)),
+  };
+}
+
+/**
+ * Latest date worth building the ledger to: today, or the latest payment or
+ * adjustment if one is dated in the future. (Salary accrues only to this date.)
+ */
+export function ledgerHorizon(state, today) {
+  let h = today;
+  for (const r of [...(state.payments || []), ...(state.adjustments || [])]) if (r.date > h) h = r.date;
+  return h;
 }

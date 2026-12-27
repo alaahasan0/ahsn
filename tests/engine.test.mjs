@@ -113,7 +113,7 @@ describe('Balance formula', () => {
     assert.equal(p.paidCents, $(1300));
     assert.equal(p.adjustmentsCents, $(49.75));
     assert.equal(p.balanceCents, $(1250.75) + $(1600) - $(1300) + $(49.75));
-    assert.deepEqual(p.byCompany, { smartOffice: $(600), classSolution: $(700) });
+    assert.deepEqual(p.byCompany, { smartOffice: $(600), classSolution: $(700), unspecified: 0 });
   });
 
   test('opening balance applies from the start date', () => {

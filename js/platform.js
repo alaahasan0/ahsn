@@ -35,12 +35,44 @@ export async function revealDataFile() {
   if (isMacApp) await call('revealData');
 }
 
-/** Ask where to save a file. Pass text, or base64 for binary. Resolves true if saved. */
-export async function saveFile({ name, text, base64 }) {
-  return call('saveFile', { name, text, base64 });
+/**
+ * Save a file. Mac app: a Save dialog. Browser: a download.
+ * Pass text, or base64 for binary. Resolves true if saved.
+ */
+export async function saveFile({ name, text, base64, mime = 'application/octet-stream' }) {
+  if (isMacApp) return call('saveFile', { name, text, base64 });
+  const blob = base64
+    ? new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], { type: mime })
+    : new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  return true;
 }
 
 /** Ask the user to choose a file. Resolves { name, text } or null. */
-export async function openFile() {
-  return call('openFile');
+export async function openFile({ accept = '.json,application/json' } = {}) {
+  if (isMacApp) return call('openFile');
+  return new Promise((resolve) => {
+    const input = Object.assign(document.createElement('input'), { type: 'file', accept });
+    input.style.display = 'none';
+    input.addEventListener('change', async () => {
+      const file = input.files?.[0];
+      input.remove();
+      resolve(file ? { name: file.name, text: await file.text() } : null);
+    });
+    input.addEventListener('cancel', () => { input.remove(); resolve(null); });
+    document.body.append(input);
+    input.click();
+  });
+}
+
+/** Bytes → base64 (for binary files such as PDF and Excel). */
+export function toBase64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
 }

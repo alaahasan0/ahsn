@@ -2,9 +2,14 @@
  * Overview dashboard: financial position as of a selectable date.
  */
 
-import { html, raw, frag, $, $$, openSheet } from '../dom.js';
-import { positionAsOf, currentMonthSummary, companyHistory, COMPANIES } from '../../engine/ledger.js';
+import { html, frag, $, $$ } from '../dom.js';
+import { positionAsOf, currentMonthSummary, COMPANIES } from '../../engine/ledger.js';
 import { money, signed, balanceStatus, formatDate, formatMonth, plural, daysBetween } from '../format.js';
+import { ledgerRow } from './ledger.js';
+import { openCompany, openCompanyReport } from './companies.js';
+import { openPaymentForm } from '../forms/payment.js';
+import { openEntry } from '../forms/entry.js';
+import { openMonth } from './months.js';
 import * as store from '../../state.js';
 
 const RECENT_COUNT = 6;
@@ -22,10 +27,8 @@ export function renderHome() {
   const scale = Math.max(totalDue, pos.paidCents, 1);
   const pct = (c) => `${Math.max(0, Math.min(100, (c / scale) * 100)).toFixed(2)}%`;
 
-  const so = pos.byCompany.smartOffice;
-  const cs = pos.byCompany.classSolution;
-  const companyTotal = so + cs;
-  const share = (c) => (companyTotal ? Math.round((c / companyTotal) * 100) : 0);
+  const companyKeys = ['smartOffice', 'classSolution', ...(pos.byCompany.unspecified ? ['unspecified'] : [])];
+  const share = (c) => (pos.paidCents ? Math.round((c / pos.paidCents) * 100) : 0);
 
   const recent = pos.ledger.slice(-RECENT_COUNT).reverse();
 
@@ -39,7 +42,11 @@ export function renderHome() {
           <input type="date" id="asof-input" value="${asOf}" aria-label="Show balances as of date">
         </label>
       </div>
-      ${isToday ? '' : html`<button class="link-btn" id="asof-reset" type="button">Today</button>`}
+      <div class="topbar-actions">
+        ${isToday ? '' : html`<button class="link-btn" id="asof-reset" type="button">Today</button>`}
+        <button class="btn btn-small" type="button" id="home-add-payment">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add Payment</button>
+      </div>
     </header>
 
     <section class="hero">
@@ -73,7 +80,7 @@ export function renderHome() {
       ${pos.advanceCreditCents > 0 ? html`<div class="row"><span class="label">Advance credit</span><span class="value figure is-positive">${money(pos.advanceCreditCents)}</span></div>` : ''}
     </div>
 
-    <p class="group-label">${formatMonth(month.month)}</p>
+    <p class="group-label group-label-link"><span>${formatMonth(month.month)}</span><button type="button" class="link-btn small" data-open-month="${month.month}">Statement</button></p>
     <div class="group">
       <div class="row"><span class="label">Salary entitlement</span><span class="value figure">${money(month.salaryEntitlementCents)}</span></div>
       <div class="row"><span class="label">Salary due date</span><span class="value">${formatDate(month.dueDate)} <span class="subtle">${dueHint(month, asOf)}</span></span></div>
@@ -82,10 +89,10 @@ export function renderHome() {
       <div class="row row-total"><span class="label">Cumulative outstanding</span><span class="value figure">${money(month.balanceCents)}</span></div>
     </div>
 
-    <p class="group-label">Received by company</p>
+    <p class="group-label group-label-link"><span>Received by company</span><button type="button" class="link-btn small" id="company-report">By year</button></p>
     <div class="group">
-      ${['smartOffice', 'classSolution'].map((key) => {
-        const amt = key === 'smartOffice' ? so : cs;
+      ${companyKeys.map((key) => {
+        const amt = pos.byCompany[key];
         return html`
           <button class="row row-button" type="button" data-company="${key}">
             <span class="company">
@@ -98,16 +105,21 @@ export function renderHome() {
       })}
     </div>
 
-    <p class="group-label">Recent activity</p>
+    <p class="group-label group-label-link"><span>Recent activity</span><a class="link-btn small" href="#ledger">See all</a></p>
     <div class="group timeline">
-      ${recent.map(timelineRow)}
+      ${recent.map(ledgerRow)}
     </div>
-    <p class="footnote center">The full ledger arrives in Phase 4.</p>
   `);
 
   $('#asof-input', node).addEventListener('change', (e) => store.setAsOf(e.target.value));
   $('#asof-reset', node)?.addEventListener('click', () => store.setAsOf(null));
-  $$('[data-company]', node).forEach((b) => b.addEventListener('click', () => showCompany(b.dataset.company, asOf)));
+  $$('[data-company]', node).forEach((b) => b.addEventListener('click', () => openCompany(b.dataset.company, asOf)));
+  $$('[data-entry]', node).forEach((b) => b.addEventListener('click', () => openEntry(b.dataset.entry)));
+  $('[data-open-month]', node).addEventListener('click', (e) => openMonth(e.target.dataset.openMonth));
+  $('#company-report', node).addEventListener('click', () => openCompanyReport(asOf));
+  const add = $('#home-add-payment', node);
+  add.addEventListener('click', () => openPaymentForm());
+  if (store.isDemo()) add.disabled = true;
   return node;
 }
 
@@ -115,62 +127,4 @@ function dueHint(month, asOf) {
   if (month.isDue) return month.dueDate === asOf ? '· due today' : '· accrued';
   const d = daysBetween(asOf, month.dueDate);
   return `· in ${plural(d, 'day')}`;
-}
-
-const TYPE_META = {
-  opening: { dot: 'dot-opening', title: () => 'Opening balance' },
-  salary: { dot: 'dot-salary', title: (e) => `Salary · ${formatMonth(e.month, { short: true })}` },
-  payment: { dot: 'dot-payment', title: () => 'Payment received' },
-  adjustment: { dot: 'dot-adjustment', title: (e) => `Adjustment` },
-};
-
-export function timelineRow(e) {
-  const meta = TYPE_META[e.type];
-  let detail = '';
-  if (e.type === 'payment') {
-    const parts = [];
-    if (e.smartOfficeCents) parts.push(`SO ${money(e.smartOfficeCents)}`);
-    if (e.classSolutionCents) parts.push(`TCS ${money(e.classSolutionCents)}`);
-    if (e.advanceCents) parts.push(`${money(e.advanceCents)} advance`);
-    detail = parts.join(' · ');
-  } else if (e.type === 'adjustment') detail = e.reason;
-  else if (e.type === 'salary') detail = 'Salary due';
-  const amount = e.type === 'opening' ? money(e.effectCents) : signed(e.effectCents);
-  return html`
-    <div class="row tl-row">
-      <span class="dot ${meta.dot}" aria-hidden="true"></span>
-      <span class="tl-main">
-        <span class="label">${meta.title(e)}</span>
-        <span class="subtle">${formatDate(e.date)}${detail ? raw(' · ') : ''}${detail}</span>
-      </span>
-      <span class="tl-amounts">
-        <span class="figure ${e.effectCents < 0 ? 'is-positive' : ''}">${amount}</span>
-        <span class="subtle">Bal. ${money(e.balanceCents)}</span>
-      </span>
-    </div>`;
-}
-
-function showCompany(key, asOf) {
-  const hist = companyHistory(store.getState(), key, asOf);
-  openSheet({
-    title: hist.label,
-    content: html`
-      <div class="sheet-hero">
-        <p class="eyebrow">Total received</p>
-        <p class="figure-hero figure-medium">${money(hist.totalCents)}</p>
-        <p class="muted">${plural(hist.rows.length, 'transfer')} up to ${formatDate(asOf)}</p>
-      </div>
-      ${hist.rows.length ? html`
-        <div class="group">
-          ${hist.rows.map((r) => html`
-            <div class="row">
-              <span class="tl-main">
-                <span class="label">${formatDate(r.date)}</span>
-                <span class="subtle">${r.reference || ''}${r.reference && r.amountCents !== r.totalCents ? raw(' · ') : ''}${r.amountCents !== r.totalCents ? `of ${money(r.totalCents)} transfer` : ''}</span>
-              </span>
-              <span class="value figure">${money(r.amountCents)}</span>
-            </div>`)}
-        </div>` : html`<p class="placeholder">No payments received through ${hist.label} yet.</p>`}
-    `,
-  });
 }

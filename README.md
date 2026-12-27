@@ -35,12 +35,15 @@ js/engine/              Financial calculation engine — pure functions, integer
 js/db/                  IndexedDB storage layer with audit log, backup & restore
 js/state.js             Bridge between storage and screens; mirrors data to the file
 js/platform.js          Bridge to the native Mac app
-js/ui/                  Screens (setup, overview, more) and shared components
+js/export/              PDF writer, Excel (.xlsx) writer, CSV and statement reports
+js/ui/screens/          Overview, Ledger, Months, More, company reports, setup
+js/ui/forms/            Payment, adjustment, salary settings, entry detail, change history
 js/app.js               Bootstrap + router
 macos/Sources/main.swift  Native Mac shell (window, menus, data file, file dialogs)
 macos/Info.plist        App bundle metadata
 macos/build.sh          Builds and installs "Salary Tracker.app"
-tests/                  Engine tests (Node) and browser tests (Playwright)
+tests/                  Engine, export and scenario tests (Node); browser tests (Playwright)
+tests/fixtures/         Made-up multi-year sample history used by the tests
 ```
 
 The web files also still work in a browser (with an offline service worker),
@@ -51,16 +54,38 @@ which is how the browser tests run.
 1. ✅ Environment & project structure
 2. ✅ Financial calculation engine & database
 3. ✅ Dashboard & initial configuration
-4. Payment entry, transaction history, balance adjustments
-5. Monthly statements & company breakdowns
-6. Backup, restore & exports
-7. Financial scenario testing
+4. ✅ Payment entry, transaction history, balance adjustments
+5. ✅ Monthly statements & company breakdowns
+6. ✅ Backup, restore & exports (JSON backup, CSV, Excel, PDF statements)
+7. ✅ Financial scenario testing (scenarios A–D, historical dates, multi-year sample)
 8. ✅ Packaging: native, offline Mac app
+
+## Using the app
+
+- **Add Payment** (Overview or Ledger, or ⌘N): transfer date, total, and which
+  company it came through: Smart Office, The Class Solution, split between both,
+  or "Not recorded" for older transfers. A preview shows the balance before and
+  after.
+- **Ledger:** every salary accrual, payment and adjustment with the running
+  balance. Filter by type, company, year, month, date range or text; select an
+  entry to see its impact, edit or delete it. **Export CSV** saves what is shown.
+- **Adjust Balance:** increase or decrease the balance with a date and reason.
+  Adjustments are separate entries and never change payments.
+- **Months:** a statement for every month (opening, salary, received,
+  adjustments, closing) or the cumulative view. Select a month for its position
+  on the last day, and a PDF statement.
+- **More:** Statement of Account (PDF), full Excel workbook, CSV exports,
+  company report, backup and restore, salary settings (start date and salary
+  changes) and the change history.
+
+Your own records are never stored in this repository. To load a set of
+records, use **More → Restore from Backup…** and choose a backup file. Restoring
+replaces what is in the app.
 
 ## Tests
 
 ```
-npm test               # engine tests (Node, no dependencies)
+npm test               # engine, export and scenario tests (Node, no dependencies)
 npm run test:browser   # IndexedDB, full UI flow and Mac data-file behaviour in Chromium
                        # (needs: python3 -m http.server 8765)
 ```
