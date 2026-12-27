@@ -10,13 +10,14 @@
  */
 
 import * as store from './state.js';
+import { isMacApp } from './platform.js';
 import { html, frag, toast } from './ui/dom.js';
 import { applyTheme } from './ui/theme.js';
 import { renderSetup } from './ui/screens/setup.js';
 import { renderHome } from './ui/screens/home.js';
 import { renderMore } from './ui/screens/more.js';
 
-export const APP_VERSION = '0.3.0';
+export const APP_VERSION = '0.4.0';
 
 const placeholder = (title, text) => () => frag(html`
   <h1 class="title-large">${title}</h1>
@@ -98,6 +99,8 @@ async function boot() {
     return;
   }
   render({ animate: true });
+  if (store.consumeRestoreNotice()) toast('Your data was restored from the data file');
+  if (isMacApp) return; // Mac app: files are bundled inside the app, no web caching needed.
   registerServiceWorker();
   try { await navigator.storage?.persist?.(); } catch { /* not critical */ }
 }

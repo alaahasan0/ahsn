@@ -9,6 +9,7 @@ import { money, formatDate } from '../format.js';
 import { describeOpening } from './setup.js';
 import { getTheme, setTheme } from '../theme.js';
 import * as store from '../../state.js';
+import { isMacApp, dataFileInfo, revealDataFile } from '../../platform.js';
 
 export function renderMore({ version }) {
   const { config } = store.getState();
@@ -57,11 +58,19 @@ export function renderMore({ version }) {
 
     <p class="group-label">Data</p>
     <div class="group">
-      <div class="row"><span class="label">Stored</span><span class="value">On this device only</span></div>
-      <div class="row"><span class="label">Persistent storage</span><span class="value" id="persist-status">—</span></div>
+      ${isMacApp ? html`
+        <div class="row"><span class="label">Stored</span><span class="value">On this Mac only</span></div>
+        <div class="row"><span class="label">Data file</span><span class="value" id="file-status">—</span></div>
+        <button class="row row-button" type="button" id="reveal"><span class="label accent">Show Data File in Finder</span></button>
+      ` : html`
+        <div class="row"><span class="label">Stored</span><span class="value">On this device only</span></div>
+        <div class="row"><span class="label">Persistent storage</span><span class="value" id="persist-status">—</span></div>
+      `}
       <button class="row row-button row-destructive" type="button" id="erase" ${demo ? 'disabled' : ''}>Erase All Data…</button>
     </div>
-    <p class="footnote">Backup, restore and exports arrive in Phase 6.</p>
+    <p class="footnote">${isMacApp
+      ? html`Every change is saved straight away to a file on your Mac, with a dated copy kept each day. Time Machine backs it up with the rest of your Mac. <span class="path" id="file-path"></span>`
+      : 'Backup, restore and exports arrive in Phase 6.'}</p>
 
     <p class="group-label">About</p>
     <div class="group">
@@ -95,9 +104,21 @@ export function renderMore({ version }) {
     toast('All data erased');
   });
 
-  const ps = $('#persist-status', node);
-  navigator.storage?.persisted?.().then((granted) => { ps.textContent = granted ? 'Granted' : 'Best effort'; })
-    .catch(() => { ps.textContent = 'Unknown'; });
+  if (isMacApp) {
+    const fs = store.getFileStatus();
+    const status = $('#file-status', node);
+    status.textContent = fs.ok === false ? 'Not saved' : fs.savedAt ? `Saved ${fs.savedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Ready';
+    status.classList.toggle('is-negative', fs.ok === false);
+    status.classList.toggle('is-positive', fs.ok === true);
+    if (fs.ok === false) status.title = fs.error;
+    $('#reveal', node).addEventListener('click', () => revealDataFile());
+    const pathEl = $('#file-path', node); // grab now: the fragment empties once it is on the page
+    dataFileInfo().then((info) => { if (info) pathEl.textContent = info.dataFile; }).catch(() => {});
+  } else {
+    const ps = $('#persist-status', node);
+    navigator.storage?.persisted?.().then((granted) => { ps.textContent = granted ? 'Granted' : 'Best effort'; })
+      .catch(() => { ps.textContent = 'Unknown'; });
+  }
 
   return node;
 }

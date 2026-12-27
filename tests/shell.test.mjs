@@ -24,3 +24,9 @@ test('app version and cache version agree', () => {
   const sw = readFileSync(join(root, 'sw.js'), 'utf8').match(/salary-v([\d.]+)/)[1];
   assert.equal(app, sw);
 });
+
+test('Mac app version matches the app version', () => {
+  const app = readFileSync(join(root, 'js/app.js'), 'utf8').match(/APP_VERSION = '([\d.]+)'/)[1];
+  const plist = readFileSync(join(root, 'macos/Info.plist'), 'utf8').match(/CFBundleShortVersionString<\/key>\s*<string>([\d.]+)</)[1];
+  assert.equal(plist, app);
+});

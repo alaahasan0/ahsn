@@ -8,6 +8,7 @@
  */
 
 import * as db from './db/store.js';
+import * as platform from './platform.js';
 import { todayISO, isValidDate } from './engine/dates.js';
 import { DEFAULT_CONFIG } from './engine/ledger.js';
 
@@ -15,6 +16,8 @@ const listeners = new Set();
 let real = { config: null, payments: [], adjustments: [] };
 let demo = null;
 let asOfOverride = null; // date chosen on the dashboard; null = today
+let fileStatus = { ok: null, error: null, savedAt: null };
+let restoredFromFile = false;
 
 const ss = {
   get(k) { try { return sessionStorage.getItem(k); } catch { return null; } },
@@ -44,10 +47,50 @@ export function setAsOf(date) {
 export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 function notify() { listeners.forEach((fn) => fn(getState())); }
 
+/* ---------- data file (Mac app) ---------- */
+
+/** Status of the on-disk data file: { ok, error, savedAt }. ok is null outside the Mac app. */
+export const getFileStatus = () => fileStatus;
+
+/** True once, if this launch restored data from the file on disk. */
+export function consumeRestoreNotice() {
+  const r = restoredFromFile;
+  restoredFromFile = false;
+  return r;
+}
+
+/** Mac app: write a full copy of the data to the file on disk. */
+async function mirrorToFile() {
+  if (!platform.isMacApp) return;
+  try {
+    await platform.writeDataFile(JSON.stringify(await db.exportBackup()));
+    fileStatus = { ok: true, error: null, savedAt: new Date() };
+  } catch (err) {
+    fileStatus = { ok: false, error: err?.message || String(err), savedAt: fileStatus.savedAt };
+    console.error('Could not write data file', err);
+  }
+}
+
+/** Mac app: if WebKit storage is empty but the data file has records, restore them. */
+async function restoreFromFileIfEmpty() {
+  if (!platform.isMacApp || real.config) return;
+  let text = null;
+  try { text = await platform.readDataFile(); } catch { return; }
+  if (!text) return;
+  let backup;
+  try { backup = JSON.parse(text); } catch { return; }
+  if (!backup?.data?.config || db.checkBackup(backup).length) return;
+  await db.restoreBackup(backup);
+  real = await db.loadState();
+  restoredFromFile = true;
+}
+
 /* ---------- loading ---------- */
 
 export async function load() {
   real = await db.loadState();
+  await restoreFromFileIfEmpty();
+  if (real.config) await mirrorToFile();
   if (ss.get('demo') === '1') demo = buildDemo();
   notify();
   return getState();
@@ -55,6 +98,7 @@ export async function load() {
 
 async function reload() {
   real = await db.loadState();
+  await mirrorToFile();
   notify();
 }
 

@@ -8,6 +8,7 @@ import { isValidDate, monthOf, monthEnd } from '../../engine/dates.js';
 import { DEFAULT_CONFIG, validateConfig, COMPANIES } from '../../engine/ledger.js';
 import { formatDate, money } from '../format.js';
 import * as store from '../../state.js';
+import { isMacApp } from '../../platform.js';
 
 export function renderSetup({ onDone }) {
   const node = frag(html`
@@ -16,7 +17,7 @@ export function renderSetup({ onDone }) {
         <span></span><span></span><span></span>
       </div>
       <h1 class="title-large setup-title">Salary Tracker</h1>
-      <p class="muted setup-lead">Track what you are owed against what you actually receive. Set up the basics below. Everything stays on this iPhone.</p>
+      <p class="muted setup-lead">Track what you are owed against what you actually receive. Set up the basics below. Everything stays on this ${isMacApp ? 'Mac' : 'device'}.</p>
 
       <form id="setup-form" novalidate>
         <p class="group-label">Salary</p>

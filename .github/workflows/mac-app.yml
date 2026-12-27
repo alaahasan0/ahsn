@@ -1,0 +1,51 @@
+# Verifies the Mac app: builds it on macOS and runs its self-test
+# (loads the bundled pages, runs the calculation engine, saves to IndexedDB
+# and writes the data file). Development check only; the app itself never
+# connects to GitHub or the internet.
+name: Mac app
+
+on:
+  push:
+    paths:
+      - 'macos/**'
+      - 'js/**'
+      - 'css/**'
+      - 'index.html'
+      - 'icons/**'
+      - '.github/workflows/mac-app.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: bash macos/build.sh --no-install
+
+      - name: Check bundle
+        run: |
+          APP="macos/build/Salary Tracker.app"
+          plutil -lint "$APP/Contents/Info.plist"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          test -f "$APP/Contents/Resources/AppIcon.icns"
+          test -f "$APP/Contents/Resources/web/index.html"
+          test -f "$APP/Contents/Resources/web/js/engine/ledger.js"
+          du -sh "$APP"
+
+      - name: Self-test
+        run: |
+          export SALARY_SELFTEST=1 SALARY_DATA_DIR="$RUNNER_TEMP/salary-data"
+          perl -e 'alarm 120; exec @ARGV' "macos/build/Salary Tracker.app/Contents/MacOS/SalaryTracker" | tee selftest.log
+          grep -q "SELFTEST PASSED" selftest.log
+          test -s "$SALARY_DATA_DIR/salary-data.json"
+          test -n "$(ls "$SALARY_DATA_DIR/Backups")"
