@@ -46,7 +46,8 @@ jobs:
         run: |
           export SALARY_SELFTEST=1 SALARY_DATA_DIR="$RUNNER_TEMP/salary-data"
           set +e
-          perl -e 'alarm 120; exec @ARGV' "macos/build/Salary Tracker.app/Contents/MacOS/SalaryTracker" > selftest.log 2>&1
+          # exec { $ARGV[0] } never splits the path at the space in "Salary Tracker.app"
+          perl -e 'alarm 120; exec { $ARGV[0] } @ARGV or die "cannot run: $!"' "$PWD/macos/build/Salary Tracker.app/Contents/MacOS/SalaryTracker" > selftest.log 2>&1
           code=$?
           set -e
           cat selftest.log
