@@ -45,7 +45,18 @@ jobs:
       - name: Self-test
         run: |
           export SALARY_SELFTEST=1 SALARY_DATA_DIR="$RUNNER_TEMP/salary-data"
-          perl -e 'alarm 120; exec @ARGV' "macos/build/Salary Tracker.app/Contents/MacOS/SalaryTracker" | tee selftest.log
+          set +e
+          perl -e 'alarm 120; exec @ARGV' "macos/build/Salary Tracker.app/Contents/MacOS/SalaryTracker" > selftest.log 2>&1
+          code=$?
+          set -e
+          cat selftest.log
+          echo "exit code: $code"
+          if [ $code -ne 0 ]; then
+            for f in ~/Library/Logs/DiagnosticReports/SalaryTracker*; do
+              [ -f "$f" ] && { echo "== $f"; head -80 "$f"; }
+            done
+            exit 1
+          fi
           grep -q "SELFTEST PASSED" selftest.log
           test -s "$SALARY_DATA_DIR/salary-data.json"
           test -n "$(ls "$SALARY_DATA_DIR/Backups")"
